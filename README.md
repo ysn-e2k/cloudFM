@@ -94,7 +94,7 @@ Real-time Radio FM DSP, 20-band EQ, synced & translated lyrics, true shuffle, pe
 ## Installation
 
 ### Option 1 — From Release ZIP
-1. Download and unzip `export/cloudFM-SoundCloud.zip`.
+1. Download and unzip `cloudFM-SoundCloud.zip`.
 2. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`).
 3. Enable **Developer mode** in the top-right corner.
 4. Click **Load unpacked** and select the extracted `cloudFM-SoundCloud` folder.
@@ -111,7 +111,7 @@ Then load the `extension/` folder via **Load unpacked** in `chrome://extensions`
 
 ## Building From Source
 
-All extension source files live in `extension-source/`. To rebuild `extension/` and `export/cloudFM-SoundCloud.zip`:
+All extension source files live in `extension-source/`. To rebuild `extension/` and `cloudFM-SoundCloud.zip`:
 
 ```bash
 python extension-source/build_ext.py

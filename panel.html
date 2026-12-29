@@ -1,0 +1,296 @@
+<section class="card rp" id="box" role="dialog" aria-label="cloudFM">
+  <header class="top">
+    <div class="top-l">
+      <div class="brand">
+        <svg class="logo-mark" viewBox="0 0 28 20" width="24" height="17" aria-hidden="true">
+          <defs><linearGradient id="cfLogoG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff944d"/><stop offset="100%" stop-color="#ff5500"/></linearGradient></defs>
+          <path fill="url(#cfLogoG)" d="M7.5 18h14a5.2 5.2 0 0 0 .8-10.34A7 7 0 0 0 8.9 6.2 5.4 5.4 0 0 0 7.5 18Z"/>
+          <g fill="#161719"><rect x="7.8" y="11" width="2" height="4.4" rx="1"/><rect x="11.2" y="8.2" width="2" height="7.2" rx="1"/><rect x="14.6" y="6.2" width="2" height="9.2" rx="1"/><rect x="18" y="9.4" width="2" height="6" rx="1"/></g>
+        </svg>
+        <div class="word">cloud<b>FM</b></div>
+      </div>
+      <button class="ib set-btn" id="settingsBtn" type="button" aria-label="Paramètres" aria-expanded="false">
+        <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+    <button class="drag-grip" id="dragHandle" type="button" aria-label="Déplacer">
+      <svg viewBox="0 0 24 12" width="22" height="11" fill="currentColor" aria-hidden="true">
+        <circle cx="5" cy="3.5" r="1.5"/><circle cx="12" cy="3.5" r="1.5"/><circle cx="19" cy="3.5" r="1.5"/>
+        <circle cx="5" cy="8.5" r="1.5"/><circle cx="12" cy="8.5" r="1.5"/><circle cx="19" cy="8.5" r="1.5"/>
+      </svg>
+    </button>
+    <button class="ib" id="closeBtn" type="button" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </header>
+  <div class="deck">
+    <div class="vinyl-clip">
+      <div class="vinyl" id="vinyl" role="group" aria-label="Vinyl">
+        <div class="disc"></div>
+        <div class="spin" id="spin">
+          <svg viewBox="-106 -106 212 212">
+            <defs>
+              <path id="arcTop" d="M -68 0 A 68 68 0 0 1 68 0"/>
+              <path id="arcBot" d="M -68 0 A 68 68 0 0 0 68 0"/>
+              <radialGradient id="ring" cx="0" cy="0" r="106" gradientUnits="userSpaceOnUse">
+                <stop offset=".80" stop-color="#ff944d"/><stop offset=".93" stop-color="#eb6014"/><stop offset="1" stop-color="#c94709"/>
+              </radialGradient>
+              <radialGradient id="lab" cx="-20" cy="-30" r="120" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#201a17"/><stop offset="1" stop-color="#0f0c0b"/>
+              </radialGradient>
+              <clipPath id="labC"><circle r="60"/></clipPath>
+            </defs>
+            <circle r="104" fill="url(#ring)" opacity=".92"/>
+            <circle r="104" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="1"/>
+            <circle r="98" fill="none" stroke="rgba(95,30,0,.28)" stroke-width=".8"/>
+            <circle r="91" fill="none" stroke="rgba(95,30,0,.28)" stroke-width=".8"/>
+            <circle r="84" fill="url(#lab)" stroke="#0a0b0b" stroke-width="1.5"/>
+            <text font-family="JetBrains Mono, monospace" font-size="6.8" font-weight="700" letter-spacing="2.4" fill="#ebe6e2" text-anchor="middle"><textPath href="#arcTop" startOffset="50%">cloudFM RADIO</textPath></text>
+            <text font-family="JetBrains Mono, monospace" font-size="6.8" font-weight="700" letter-spacing="2.4" fill="#ebe6e2" text-anchor="middle" dominant-baseline="hanging"><textPath href="#arcBot" startOffset="50%">cloudFM • STEREO</textPath></text>
+            <g id="labDefault">
+              <text x="0" y="-23" text-anchor="middle" font-family="Archivo, Plus Jakarta Sans, sans-serif" font-style="italic" font-weight="900" font-size="22" letter-spacing="-1" fill="#f5f3f1">cloud<tspan fill="#ff7426">FM</tspan></text>
+              <text x="-47" y="3" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6" font-weight="700" fill="#d4ccc7">A</text>
+              <text x="47" y="3" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6" font-weight="700" fill="#d4ccc7">33</text>
+              <g transform="translate(-14 23) scale(1)">
+                <path fill="#ff7426" d="M7.5 18h14a5.2 5.2 0 0 0 .8-10.34A7 7 0 0 0 8.9 6.2 5.4 5.4 0 0 0 7.5 18Z"/>
+                <g fill="#141110"><rect x="7.8" y="11" width="2" height="4.4" rx="1"/><rect x="11.2" y="8.2" width="2" height="7.2" rx="1"/><rect x="14.6" y="6.2" width="2" height="9.2" rx="1"/><rect x="18" y="9.4" width="2" height="6" rx="1"/></g>
+              </g>
+            </g>
+            <image id="labImg" x="-60" y="-60" width="120" height="120" clip-path="url(#labC)" preserveAspectRatio="xMidYMid slice"/>
+            <circle id="labRing" r="60" fill="none" stroke="rgba(255,148,77,.28)" stroke-width="1.2" opacity="0"/>
+            <circle r="15" fill="#151617" stroke="#2d2927" stroke-width="1.1"/>
+            <circle r="8.5" fill="#0b0c0c" stroke="#322e2c" stroke-width="1.1"/>
+            <circle r="3.8" fill="#050606"/>
+          </svg>
+        </div>
+        <div class="gloss"></div>
+      </div>
+    </div>
+    <div class="deck-left">
+      <div class="tag">
+        <svg class="i tag-ico" viewBox="0 0 24 24">
+          <circle class="w0" cx="12" cy="12" r="1.8"/>
+          <path class="w1" d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4"/>
+          <path class="w2" d="M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/>
+        </svg>
+        <span id="tagTxt">À l’arrêt</span>
+      </div>
+      <div class="title-row">
+        <a class="title nolink" id="title" href="#" draggable="false"><span class="title-in" id="titleIn">Aucun titre</span></a>
+        <span class="bpm-pill" id="bpmPill" hidden>
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8.5 3.5h7L19 20.5H5L8.5 3.5Z"/>
+            <path d="M12 16 17.5 6.5"/>
+            <circle cx="15.3" cy="10.2" r="1.4" fill="currentColor" stroke="none"/>
+            <path d="M6.8 16.5h10.4"/>
+          </svg>
+          <b id="bpmVal"></b>
+        </span>
+      </div>
+      <a class="art nolink" id="art" href="#" draggable="false">Lance un son</a>
+      <!-- Timeline + curseur volume vertical (s'ouvre vers le haut comme SoundCloud) -->
+      <div class="deck-tbar">
+        <span class="dt" id="dCur">0:00</span>
+        <div class="dt-rng"><input type="range" id="dSeek" min="0" max="1000" step="1" value="0" aria-label="Timeline"></div>
+        <span class="dt" id="dDur">0:00</span>
+        <div class="dvol" id="dVolWrap">
+          <button class="ib dvol-btn" id="dVolBtn" type="button" aria-label="Volume"><svg class="i" id="dVolIco" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+          <div class="dvol-pop" id="dVolPop" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div class="dvol-rail" id="dVolRail">
+              <div class="dvol-fill" id="dVolFill"></div>
+              <div class="dvol-knob" id="dVolKnob"></div>
+            </div>
+            <i class="dvol-arrow"></i>
+          </div>
+        </div>
+      </div>
+      <div class="deck-bar">
+        <div class="ctrls">
+          <button class="ib" id="prevBtn" type="button" aria-label="Prev"><svg class="i" viewBox="0 0 24 24"><path d="M19 5.5v13L8.5 12z" fill="currentColor"/><path d="M5.5 5.5v13"/></svg></button>
+          <button class="play" id="playBtn" type="button" aria-label="Play"><svg viewBox="0 0 24 24" id="playIco"></svg></button>
+          <button class="ib" id="nextBtn" type="button" aria-label="Next"><svg class="i" viewBox="0 0 24 24"><path d="M5 5.5v13L15.5 12z" fill="currentColor"/><path d="M18.5 5.5v13"/></svg></button>
+        </div>
+        <div class="seg md" role="radiogroup" aria-label="Mode"><button id="mOrig" role="radio" type="button" data-i="orig">Original</button><button id="mRadio" class="radio" role="radio" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></svg><span data-i="radio">Radio</span></button></div>
+      </div>
+    </div>
+  </div>
+  <div class="tabs" id="tabBar" role="tablist">
+    <button role="tab" type="button" data-t="f" data-i="tQueue">Suivant</button>
+    <button role="tab" type="button" data-t="l" data-i="tLyrics">Paroles</button>
+    <button role="tab" type="button" data-t="r" data-i="tRadio">Radio</button>
+    <button role="tab" type="button" data-t="e" data-i="tEq">Égaliseur</button>
+    <button role="tab" type="button" data-t="c" data-i="tCrop">Découpe</button>
+  </div>
+
+  <div class="view" id="v-f">
+    <div class="shuf">
+      <button class="bigs" id="shBig" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3 6.5h3.2c1.6 0 3 .8 3.9 2.1l3.8 6.8c.9 1.3 2.3 2.1 3.9 2.1H21"/><path d="M3 17.5h3.2c1.6 0 3-.8 3.9-2.1M13.9 8.6c.9-1.3 2.3-2.1 3.9-2.1H21"/><path d="m18.3 3.8 2.7 2.7-2.7 2.7M18.3 14.8l2.7 2.7-2.7 2.7"/></svg><span id="shTxt">Play shuffle</span></button>
+      <div class="sub2"><span id="shInfo"></span><button class="lk" id="shRes" type="button" hidden></button></div>
+      <div class="bar2" id="shBar"><i></i></div>
+    </div>
+    <div class="sub"><h3 data-i="queueTitle">File d’attente</h3><span id="nextInfo"></span></div>
+    <div class="list scr" id="qList"><div class="qin" id="qIn"></div></div>
+    <button class="q-jump" id="qJump" type="button" tabindex="-1"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg><span data-i="backCur">En cours</span></button>
+  </div>
+
+  <div class="view lycard" id="v-l" hidden>@@LYRICS@@</div>
+
+  <div class="view scr" id="v-r" hidden>
+    <div class="radio-off" id="radioOffBar" hidden><span data-i="radioOff">Mode Original</span><button class="lk" id="radioOnBtn" type="button" data-i="radioOn">Activer Radio</button></div>
+    <div class="radio-body" id="radioBody">
+      <!-- Préréglages Radio nommés -->
+      <div class="pre-bar">
+        <select class="tin" id="rPreSel" aria-label="Preset"></select>
+        <input class="tin" id="rPreName" maxlength="32" hidden>
+        <button class="ib pre-ib" id="rPreSave" type="button" aria-label="Save"><svg class="i" viewBox="0 0 24 24"><path d="M5 3.5h11.5L20.5 7.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5Z"/><path d="M7.5 3.5v5h8v-5M7 20.5v-7h10v7"/></svg></button>
+        <button class="ib pre-ib" id="rPreDel" type="button" aria-label="Delete"><svg class="i" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></svg></button>
+      </div>
+      <div class="krow" id="knobs"></div>
+      <div class="ksliders" id="knobSliders" hidden></div>
+      <div class="vrow bi"><div class="lab" data-i="speed">Vitesse</div><div class="rng-w"><input type="range" id="speed" min="-15" max="15" step="0.1" aria-label="Vitesse"></div><div class="val" id="speedVal"></div></div>
+      <div class="vrow"><div class="lab" data-i="reverb">Réverb</div><div class="rng-w"><input type="range" id="reverb" min="0" max="100" step="1" aria-label="Réverb"></div><div class="val" id="reverbVal"></div></div>
+      <div class="vrow"><div class="lab" data-i="muffle">Étouffé</div><div class="rng-w"><input type="range" id="muffle" min="0" max="100" step="1" aria-label="Muffle"></div><div class="val" id="muffleVal"></div></div>
+      <div class="vrow"><div class="lab" data-i="voice">Voix studio</div><div class="rng-w"><input type="range" id="voice" min="0" max="100" step="1" aria-label="Voix studio"></div><div class="val" id="voiceVal"></div></div>
+      <div class="vrow b2"><button class="pill" id="deepBtn" type="button" aria-pressed="false" data-i="deep">Voix profonde</button><button class="reset" id="resetBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.2h4.2"/></svg><span data-i="reset">Réinitialiser</span></button></div>
+      <div class="pin">
+        <div id="lvlBlock">
+          <div class="mh"><h3 data-i="outLvl">Niveau de sortie</h3><span id="peakTxt">-∞ dBFS</span></div>
+          <div class="lvl"><div class="ch"><span>L</span><span>R</span></div><canvas id="lvlCv"></canvas></div><div class="scale lvl-scale" id="lvlScale"></div>
+        </div>
+        <div id="grBlock">
+          <div class="sh s2"><h3 data-i="gr">Réduction de gain</h3><span data-i="liveDb">En direct · dB</span></div><div class="gr" id="grWrap"></div>
+        </div>
+        <div id="colColor"><div class="sh s2"><h3 data-i="color">Couleur du son</h3></div></div>
+        <div id="colDyn"><div class="sh s2"><h3 data-i="dyn">Dynamique</h3></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="view scr eqc" id="v-e" hidden>@@EQ@@</div>
+  <div class="view scr crop off" id="v-c" hidden>@@CROP@@<p class="tip" data-i="cropTip">Sauvegardé par titre</p></div>
+
+  <!-- Panneau Paramètres (Langue en tout premier avec icône monde) -->
+  <div class="view scr set-view" id="v-s" hidden>
+    <div class="set-hd">
+      <h3 data-i="settings">Paramètres</h3>
+      <button class="lk" id="setBack" type="button" data-i="back">Retour</button>
+    </div>
+
+    <div class="set-sec">
+      <div class="set-row">
+        <div class="set-lang-l">
+          <svg class="i globe-i" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5"/>
+            <ellipse cx="12" cy="12" rx="4.6" ry="9.5"/>
+            <path d="M2.5 12h19M4.2 7.2h15.6M4.2 16.8h15.6"/>
+          </svg>
+          <b data-i="lang">Langue</b>
+        </div>
+        <select class="tin lang-sel" id="langSel" aria-label="Language"></select>
+      </div>
+    </div>
+
+    <div class="set-sec">
+      <div class="set-row master">
+        <div class="set-txt"><b data-i="reduceMotion">Réduire les animations</b><span data-i="reduceMotionSub">Coupe toutes les animations</span></div>
+        <button class="sw" id="setRM" role="switch" type="button" aria-checked="false"></button>
+      </div>
+      <div class="set-sub" id="rmGroup">
+        <div class="set-row"><div class="set-txt"><b data-i="noSpin">Rotation du disque OFF</b><span data-i="noSpinSub">Disque fixe</span></div><button class="sw" id="setNoSpin" role="switch" type="button" aria-checked="false"></button></div>
+        <div class="set-row"><div class="set-txt"><b data-i="smoothLy">Paroles fluides</b><span data-i="smoothLySub">Défilement fluide</span></div><button class="sw" id="setSmoothLy" role="switch" type="button" aria-checked="true"></button></div>
+        <div class="set-row"><div class="set-txt"><b data-i="showLvl">Niveau de sortie</b><span data-i="showLvlSub">Vumètre G/D</span></div><button class="sw" id="setShowLvl" role="switch" type="button" aria-checked="true"></button></div>
+        <div class="set-row"><div class="set-txt"><b data-i="showGR">Réduction de gain</b><span data-i="showGRSub">6 barres en direct</span></div><button class="sw" id="setShowGR" role="switch" type="button" aria-checked="true"></button></div>
+      </div>
+    </div>
+
+    <div class="set-sec">
+      <div class="set-row">
+        <div class="set-txt"><b data-i="lowOp">Opacité hors survol</b><span data-i="lowOpSub">Discret sans souris</span></div>
+        <button class="sw" id="setLowOp" role="switch" type="button" aria-checked="false"></button>
+      </div>
+      <div class="set-op" id="idleOpRow" hidden>
+        <label for="idleOpRng" data-i="opLabel">Opacité</label>
+        <div class="rng-w"><input type="range" id="idleOpRng" min="0" max="90" step="1"></div>
+        <span class="val" id="idleOpVal">30 %</span>
+      </div>
+      <div class="set-row">
+        <div class="set-txt"><b data-i="fade">Transition en fondu</b><span data-i="fadeSub">Fondu entre titres</span></div>
+        <button class="sw" id="setFade" role="switch" type="button" aria-checked="false"></button>
+      </div>
+      <div class="set-op" id="fadeSecRow" hidden>
+        <label for="fadeSecRng" data-i="fadeDur">Durée</label>
+        <div class="rng-w"><input type="range" id="fadeSecRng" min="0.5" max="12" step="0.5"></div>
+        <span class="val" id="fadeSecVal">3,0 s</span>
+      </div>
+      <div class="set-row">
+        <div class="set-txt"><b data-i="noScratch">Désactiver le scratch</b><span data-i="noScratchSub">Bloque le disque</span></div>
+        <button class="sw" id="setNoScratch" role="switch" type="button" aria-checked="false"></button>
+      </div>
+      <div class="set-row">
+        <div class="set-txt"><b data-i="knobs">Control knobs</b><span data-i="knobsSub">Sliders si désactivé</span></div>
+        <button class="sw" id="setKnobs" role="switch" type="button" aria-checked="true"></button>
+      </div>
+      <div class="set-row">
+        <div class="set-txt"><b data-i="mScroll">Molette souris</b><span data-i="mScrollSub">Ajuster à la molette</span></div>
+        <button class="sw" id="setWheel" role="switch" type="button" aria-checked="true"></button>
+      </div>
+      <div class="set-row">
+        <div class="set-txt"><b data-i="bpmSet">Afficher le BPM</b><span data-i="bpmSub">À côté du titre</span></div>
+        <button class="sw" id="setBpm" role="switch" type="button" aria-checked="false"></button>
+      </div>
+      <div class="set-row">
+        <div class="set-txt"><b data-i="friends">Amis</b><span data-i="friendsSub">Page amis sur profil</span></div>
+        <button class="sw" id="setFriends" role="switch" type="button" aria-checked="true"></button>
+      </div>
+    </div>
+
+    <div class="set-sec ultra-box">
+      <div class="set-txt">
+        <b data-i="ultraTitle">Ultra Performance</b>
+        <span data-i="ultraSub">Page minimaliste · CPU/GPU minimal</span>
+      </div>
+      <button class="bigs ultra-go" id="btnUltraPerf" type="button" data-i="ultraBtn">Activer Ultra Performance</button>
+    </div>
+
+    <div class="set-sec data-box">
+      <button class="data-btn danger" id="btnClearCache" type="button">
+        <svg class="i" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></svg>
+        <span data-i="clearCache">Vider le cache</span>
+      </button>
+      <div class="io-row">
+        <button class="data-btn" id="btnImport" type="button">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M4.5 17.5v1.5A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-1.5"/></svg>
+          <span data-i="impBtn">Importer</span>
+        </button>
+        <button class="data-btn" id="btnExport" type="button">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 15V4m0 0-4 4m4-4 4 4M4.5 17.5v1.5A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-1.5"/></svg>
+          <span data-i="expBtn">Exporter</span>
+        </button>
+      </div>
+      <input type="file" id="impFile" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</section>
+@@EQM@@
+<div class="modal" id="exm" role="dialog" aria-modal="true" aria-labelledby="exmT">
+  <div class="mbox exbox">
+    <div class="ex-hd">
+      <h2 id="exmT" data-i="expTitle">Exporter</h2>
+      <button class="ib" id="exClose" type="button" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="ex-list">
+      <label class="ex-chk"><input type="checkbox" id="exSets" checked><span data-i="expSets">Paramètres</span></label>
+      <label class="ex-chk"><input type="checkbox" id="exRPre" checked><span data-i="expRPre">Préréglages Radio</span></label>
+      <label class="ex-chk"><input type="checkbox" id="exEq" checked><span data-i="expEq">Égaliseur</span></label>
+      <label class="ex-chk"><input type="checkbox" id="exCuts" checked><span data-i="expCuts">Découpes</span></label>
+      <label class="ex-chk"><input type="checkbox" id="exLyr" checked><span data-i="expLyr">Paroles</span></label>
+    </div>
+    <div class="ex-name-w">
+      <label for="exName" data-i="expName">Nom du fichier</label>
+      <input class="tin" id="exName" type="text" maxlength="48" placeholder="backup">
+      <div class="ex-prev mono" id="exPrev">cloudFM_settings.json</div>
+    </div>
+    <div class="ex-ft">
+      <button class="pill" id="exCancel" type="button" data-i="cancel">Annuler</button>
+      <button class="bigs ex-go" id="exGo" type="button" data-i="expBtn">Exporter</button>
+    </div>
+  </div>
+</div>

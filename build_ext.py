@@ -1,0 +1,572 @@
+import json, math, os, re, shutil, struct, zipfile, zlib
+
+DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(DIR)
+src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+rd = lambda f: open(os.path.join(DIR, f), encoding='utf-8').read()
+
+def sl(a, b, s=src, inc=False):
+    assert s.count(a) >= 1, ('debut', a)
+    i = s.index(a)
+    j = s.index(b, i + 1)
+    return s[i:j + (len(b) if inc else 0)]
+
+def rep(s, *prs):
+    for a, b in prs:
+        assert a in s, ('absent', a[:80])
+        s = s.replace(a, b)
+    return s
+
+# --- moteur audio (DSP dédié cloudFM avec réverb stéréo + platine live)
+dsp = rd('dsp_radio.js').rstrip() + '\n\n' + rd('dsp_live.js').lstrip()
+dsp = re.sub(r'(?m)^\s*//.*$', '', dsp)
+dsp = re.sub(r'(?m)^[ \t]+', '', dsp)
+dsp = re.sub(r'\n{2,}', '\n', dsp).strip()
+
+i18n_js = rd('i18n.js').rstrip() + '\n'
+i18n_embed = re.sub(r'/\*[\s\S]*?\*/', '', i18n_js)
+i18n_embed = re.sub(r'(?m)^[ \t]+', '', i18n_embed)
+i18n_embed = re.sub(r'\n{2,}', '\n', i18n_embed).strip() + '\n'
+
+# --- styles
+css = (
+    sl(':root{', '*{box-sizing').replace(':root{', ':host{', 1)
+    + sl('*{box-sizing', 'html,body{')
+    + sl('button{font:inherit', '.app{')
+    + sl('.brand{', '.nav{')
+    + sl('.card{background', '.deck-left{')
+    + sl('.tag{', '.change{')
+    + sl('.title{', '.wave{')
+    + sl('.ib{width', '.vol{')
+    + sl('/* vinyle */', '/* mesures */')
+    + sl('.mh{', '.vsep{')
+    + sl('/* ---------- Radio Pro', '/* aide / toast')
+    + sl('/* aide / toast', '.drop{')
+)
+side = sl('[hidden]{display:none!important}', '.vinyl.grab{cursor:grabbing}', inc=True)
+css += re.sub(r'(?m)^\.(side|stage|sidein|qcard|now|nowt)\b[^\n]*\n', '', side) + '\n' + rd('panel.css')
+
+css = rep(
+    css,
+    ('/* ---------- Radio Pro', '/* ---------- cloudFM'),
+    ('--lime:#c7f557; --lime2:#b5e35a; --lime-bg:#2f331d; --lime-bd:rgba(199,245,87,.22);',
+     '--accent:#ff7426; --accent2:#ff944d; --accent-bg:#361d10; --accent-bd:rgba(255,116,38,.30);'),
+    ('rgba(20,35,0,.16)', 'rgba(45,14,0,.20)'),
+    ('#b7d84f 0%,#a5c745 38%,#93b532 70%,#86a72a 100%', '#ff7e2e 0%,#e85d12 38%,#c94709 70%,#ab3806 100%'),
+    ('rgba(230,255,160,.18)', 'rgba(255,205,155,.22)'),
+    ('#c8e86a 28% 33%,#a5c745 34% 60%,#93b532 78%,#86a72a 100%', '#ff964f 28% 33%,#e85d12 34% 60%,#c94709 78%,#ab3806 100%'),
+    ('#2b3410', '#4a1c04'),
+    ('#6d7360', '#7a5b48'),
+    ('#9dbb52', '#d96828'),
+    ('@media (max-height:820px){.eqc{--eqh:92px}}\n', ''),
+    ('input[type=range]{-webkit-appearance:none;appearance:none;height:16px;background:transparent;margin:0;cursor:pointer;--p:50%}',
+     'input[type=range]{-webkit-appearance:none;appearance:none;height:16px;background:transparent;margin:0;cursor:pointer;--p0:0%;--p1:50%}'),
+    ('background:linear-gradient(90deg,var(--lime) 0 var(--p),#2f3133 var(--p) 100%)',
+     'background:linear-gradient(90deg,var(--trk,#2f3133) 0 var(--p0),var(--accent) var(--p0) var(--p1),var(--trk,#2f3133) var(--p1) 100%)'),
+    ('background:var(--lime);color:#11140b;font-size:12.5px',
+     'background:linear-gradient(180deg,#ff6f1f,#ff5500);color:#fff;font-size:12.5px'),
+)
+css = (
+    css.replace('var(--lime-bg)', 'var(--accent-bg)')
+    .replace('var(--lime-bd)', 'var(--accent-bd)')
+    .replace('var(--lime2)', 'var(--accent2)')
+    .replace('var(--lime)', 'var(--accent)')
+    .replace('rgba(199,245,87,', 'rgba(255,116,38,')
+    .replace('rgba(240,255,190,', 'rgba(255,215,175,')
+    .replace('rgba(10,25,0,', 'rgba(40,12,0,')
+    .replace('#c7f557', '#ff7426')
+)
+css = re.sub(r'/\*[\s\S]*?\*/', '', css)
+css = re.sub(r'(?m)^[ \t]+|[ \t]+$', '', css)
+css = re.sub(r'\n+', '\n', css).strip()
+
+# --- page HTML (textes courts + data-i + ajout préréglages nommés directement dans l'onglet Égaliseur)
+ly = sl('<form class="lybar"', '</section>')
+find = sl('<button class="ib" id="lyFind"', '</button>', inc=True)
+ly_exp = (
+    '<button class="ly-exp" id="lyExp" type="button" aria-expanded="false" aria-label="Expand lyrics">'
+    '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'
+    '<path d="M12 5 4.5 14h15z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'
+    '<rect x="4.5" y="17" width="15" height="2.4" rx="1.2" fill="currentColor" stroke="none"/>'
+    '</svg></button>'
+)
+ly_tr = (
+    '<button class="ib ly-tr" id="lyTrans" type="button" aria-pressed="false" aria-label="Translate">'
+    '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'
+    '<path d="M4 5.5h11M9.5 3.5v2M6.5 5.5c.4 3.4 2.3 6.2 5.5 8M12.5 5.5c-.8 3.2-3 6-6.5 7.8"/>'
+    '<path d="M13.5 19.5 17 11l3.5 8.5M14.7 16.8h4.6"/>'
+    '</svg><span data-i="translate">Traduire</span></button>'
+)
+ly = ly_exp + '<div class="lytop"><h3 data-i="tLyrics">Paroles</h3><div class="lytop-a">' + ly_tr + find + '</div></div>' + ly
+ly = rep(
+    ly,
+    ('>Chercher</button>', ' data-i="search">Chercher</button>'),
+    ('>Suivre</button>', '><span data-i="follow">Suivre</span></button>'),
+    ('>Paroles décalées ?</span>', ' data-i="lyOff">Décalage ?</span>'),
+    ('>Caler</button>', ' data-i="lyCal">Caler</button>'),
+)
+
+eqh = rep(
+    sl('<button class="sw eqsw" role="switch"', '>Avancé</button>', inc=True),
+    ('>Avancé</button>', ' data-i="eqAdv">Avancé</button>'),
+)
+eq_body = rep(
+    sl('<div class="eqs">', '</section>'),
+    ('<div class="eqr"><select class="tin eqsel" aria-label="Préréglage de l\'égaliseur"></select><button class="lk eqflat" title="Remettre toutes les bandes à 0 dB">À plat</button></div>',
+     '<div class="eqr">'
+     '<select class="tin eqsel" id="eqSel1" aria-label="Preset"></select>'
+     '<input class="tin" id="eqName1" maxlength="32" hidden>'
+     '<button class="ib pre-ib" id="eqSave1" type="button" aria-label="Save"><svg class="i" viewBox="0 0 24 24"><path d="M5 3.5h11.5L20.5 7.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5Z"/><path d="M7.5 3.5v5h8v-5M7 20.5v-7h10v7"/></svg></button>'
+     '<button class="ib pre-ib" id="eqDel1" type="button" aria-label="Delete"><svg class="i" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></svg></button>'
+     '<button class="lk eqflat" type="button" data-i="eqFlat">À plat</button>'
+     '</div>'),
+)
+eq = '<div id="eqc" class="eqc"><div class="eqh2"><h3 data-i="tEq">Égaliseur</h3>' + eqh + '</div>' + eq_body + '</div>'
+
+crop_btn = rep(sl('<button class="reset" id="cropAll"', '</button>', inc=True), ('Tout garder</button>', '<span data-i="cropKeepAll">Tout garder</span></button>'))
+crop_in = rep(
+    sl('<div class="cpin">', '</section>'),
+    ('<span>Début</span>', '<span data-i="cropStart">Début</span>'),
+    ('<span>Fin</span>', '<span data-i="cropEnd">Fin</span>'),
+    ('>Ici</button>', ' data-i="cropHere">Ici</button>'),
+)
+crop = '<div id="crop" class="crop off"><div class="crh"><h3 data-i="tCrop">Découpe</h3>' + crop_btn + '</div>' + crop_in + '</div>'
+crop = re.sub(r'<button class="pill on" id="cropExp".*?</button>', '', crop, flags=re.S)
+
+eqm = rep(
+    sl('<div class="modal" id="eqm"', '<div class="modal" id="help"'),
+    ('Égaliseur avancé</h2>', '<span data-i="eqAdvTitle">Égaliseur avancé</span></h2>'),
+    ('aria-label="Activer l\'égaliseur" title="Activer ou couper l\'égaliseur"', 'aria-label="EQ"'),
+    ('<button class="x" id="eqX" aria-label="Fermer">×</button>',
+     '<button class="ib x" id="eqX" type="button" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>'),
+    ('>Préréglage</label>', ' data-i="preset">Préréglage</label>'),
+    ('placeholder="Nom du préréglage" aria-label="Nom du préréglage"', 'placeholder="Name…" aria-label="Preset"'),
+    ('title="Enregistrer ce réglage" aria-label="Enregistrer ce réglage"', 'data-it="save"'),
+    ('title="Supprimer ce préréglage" aria-label="Supprimer ce préréglage"', 'data-it="del"'),
+    ('>Réinitialiser</button>', ' data-i="reset">Réinitialiser</button>'),
+    ('id="eqSafe" title="Baisse un peu le volume quand tu pousses des bandes, pour garder un son propre">Volume auto</button>',
+     'id="eqSafe" data-i="eqSafe">Volume auto</button>'),
+    ('<div class="sel2" title="Choisis les bandes modifiées par les outils de droite">', '<div class="sel2">'),
+    ('>Début</label>', ' data-i="eqStart">Début</label>'),
+    ('>Étendue</label>', ' data-i="eqRange">Étendue</label>'),
+    ('data-k="up" title="Tout monter"', 'data-k="up" data-it="eqTUp"'),
+    ('data-k="lo" title="Pencher vers les graves"', 'data-k="lo" data-it="eqTLo"'),
+    ('data-k="hill" title="Bosse au milieu"', 'data-k="hill" data-it="eqTHill"'),
+    ('data-k="hi" title="Pencher vers les aigus"', 'data-k="hi" data-it="eqTHi"'),
+    ('data-k="down" title="Tout baisser"', 'data-k="down" data-it="eqTDown"'),
+    ('data-k="soft" title="Adoucir la courbe"', 'data-k="soft" data-it="eqTSoft"'),
+    ('data-k="dip" title="Creux au milieu"', 'data-k="dip" data-it="eqTDip"'),
+    ('data-k="flip" title="Inverser la courbe"', 'data-k="flip" data-it="eqTFlip"'),
+    ('<span>Bandes</span>', '<span data-i="eqBands">Bandes</span>'),
+    ('<span>Double-clic sur une bande : 0 dB</span><span>Préréglage actuel : <b id="eqCur"></b></span>',
+     '<span>×2 = 0 dB</span><span><span data-i="eqCur">Actuel</span> : <b id="eqCur"></b></span>'),
+)
+
+html = rd('panel.html')
+for k, v in dict(LYRICS=ly, EQ=eq, CROP=crop, EQM=eqm).items():
+    html = html.replace('@@' + k + '@@', v)
+html = html.replace('class="view scr eqc" id="v-e"', 'class="view scr" id="v-e"').replace('class="view scr crop off" id="v-c"', 'class="view scr" id="v-c"')
+html = re.sub(r'<!--[\s\S]*?-->', '', html)
+html = re.sub(r'\n\s+', '\n', html)
+html = re.sub(r'>\s+<', '><', html).strip()
+
+# --- code JS
+js = rd('panel.js')
+B = lambda s: s.rstrip() + '\n'
+ael = ('document.activeElement', 'root.activeElement')
+lvs = B(sl("[-48, -36, -24", "const F_LO"))
+nam = B(rep(sl('const NOISE =', '/* ---------- bibliothèque'), ('fader fm', 'fader fm|cloudfm')))
+srt = B(rep(sl('function sortable(list, move)', "sortable($('qList')"), ("list.querySelectorAll('.row')", "list.querySelectorAll('.row.sort')")))
+
+# Paroles multi-sources + textes courts i18n
+lyr = sl('const L = { id: null', '/* ---------- vumètres')
+env = sl("/* Calage par l'audio", '// décalage à appliquer', lyr)
+lyr = lyr.replace(env, '')
+ao = sl('// décalage à appliquer', 'const firstT', lyr)
+lyr = lyr.replace(ao, 'const autoOff = () => 0;\n')
+old_lrc_fn = sl('async function lrclib(params, signal)', 'function parseLrc(s)', lyr)
+lyr = lyr.replace(old_lrc_fn, "async function lrclib(params, signal) { return await fetchMultiLyrics(params, signal); }\n")
+old_af = sl('async function autoFind(tr, signal)', 'const keep =', lyr)
+new_af = """async function autoFind(tr, signal, fresh) {
+  const D = lyDur(tr), pool = [], seenId = new Set(), t0 = bare(tr.title), a0 = bare(tr.artist);
+  const pairs = [];
+  if (tr.artist) pairs.push([tr.artist, t0], [t0, tr.artist]);
+  else pairs.push(['', t0]);
+  if (tr.alt) pairs.push([tr.alt, t0]);
+  const push = list => {
+    for (const r of list || []) {
+      if (!r || seenId.has(r.id)) continue;
+      let sc = null;
+      for (const [a, x] of pairs) { const s = rate_(r, a, x, D); if (s != null && (sc == null || s > sc)) sc = s; }
+      if (sc != null) { seenId.add(r.id); pool.push({ r, s: sc }); }
+    }
+  };
+  const q0 = [a0, t0].filter(Boolean).join(' ');
+  const req0 = a0 ? { track_name: t0, artist_name: a0, q: q0, duration: D, fresh: !!fresh } : { track_name: t0, q: t0, duration: D, fresh: !!fresh };
+  push(await lrclib(Object.assign({ mode: 'lrclib' }, req0), signal));
+  let b = best(pool, tr);
+  if (b && b.r.syncedLyrics && (!b.r.duration || Math.abs(b.r.duration - D) <= 10)) return b.r;
+  push(await lrclib(Object.assign({ mode: 'fallback' }, req0), signal));
+  if (!pool.length && tr.alt) {
+    const qa = [bare(tr.alt), t0].filter(Boolean).join(' ');
+    push(await lrclib({ track_name: t0, artist_name: bare(tr.alt), q: qa, duration: D, mode: 'all', fresh: !!fresh }, signal));
+  }
+  b = best(pool, tr);
+  if (!b) return null;
+  if (!b.r.syncedLyrics && !b.r.plainLyrics && b.r.geniusUrl) {
+    const txt = await fetchGeniusLyrics(b.r.geniusUrl, signal);
+    if (txt) { b.r.plainLyrics = txt; return b.r; }
+    const b2 = best(pool.filter(x => x.r.syncedLyrics || x.r.plainLyrics), tr);
+    return b2 && b2.r;
+  }
+  return b.r;
+}
+"""
+lyr = lyr.replace(old_af, new_af)
+old_bar = sl("$('lyBar').addEventListener('submit'", "/* ---------- vumètres", lyr + "/* ---------- vumètres")
+new_bar = """$('lyBar').addEventListener('submit', async e => {
+  e.preventDefault(); const q = $('lyQ').value.trim(), tr = lyTr(), box = $('lyRes'), tok = ++findTok; if (!q) return;
+  if (!tr) return;
+  box.textContent = ''; box.append(h('div', 'empty', cfT(S.lang, 'loading'))); box.hidden = false;
+  try {
+    let rs = await lrclib({ q, duration: lyDur(tr), mode: 'manual' }); if (tok !== findTok) return;
+    rs = rs.filter(r => r.syncedLyrics || r.plainLyrics || r.geniusUrl);
+    const D = lyDur(tr);
+    const score = r => {
+      const rel = Math.max(sim(r.artistName + ' ' + r.trackName, q), sim(r.trackName, q));
+      const dB = r.duration && D ? Math.max(0, 1 - Math.abs(r.duration - D) / 20) * 0.25 : 0.1;
+      return rel + dB + (r.syncedLyrics ? 0.45 : r.source === 'Genius' ? 0.38 : 0);
+    };
+    const bySrc = new Map();
+    for (const r of rs) { const k = r.source || 'LRCLIB'; if (!bySrc.has(k)) bySrc.set(k, []); bySrc.get(k).push(r); }
+    rs = [];
+    for (const arr of bySrc.values()) { arr.sort((a, b) => score(b) - score(a)); rs.push(...arr.slice(0, 5)); }
+    rs.sort((a, b) => score(b) - score(a));
+    box.textContent = '';
+    if (!rs.length) { box.append(h('div', 'empty', cfT(S.lang, 'lyNotFound'))); return; }
+    for (const r of rs) {
+      const w = h('div', 'row'), m = h('button', 'rm'); m.type = 'button';
+      const isGn = r.source === 'Genius';
+      const bdCls = 'bd' + (r.syncedLyrics ? '' : isGn ? ' gn' : ' pl');
+      const bdTxt = isGn ? 'Genius' : (r.syncedLyrics ? 'SYNC' : 'TXT') + (r.source ? ' · ' + r.source : '');
+      m.append(names(r.trackName, r.artistName), h('span', bdCls, bdTxt)); m.title = r.albumName || '';
+      m.addEventListener('click', async () => {
+        closeFind();
+        if (lyAbort) lyAbort.abort();
+        if (!r.syncedLyrics && !r.plainLyrics && r.geniusUrl) {
+          lyAbort = new AbortController(); const ab = lyAbort;
+          lyClear(); $('lySk').hidden = false;
+          const txt = await fetchGeniusLyrics(r.geniusUrl, ab.signal);
+          if (ab.signal.aborted || L.id !== tr.id) return;
+          if (!txt) { lyMsg(cfT(S.lang, 'lyNotFound'), r.trackName, cfT(S.lang, 'search'), openFind); return; }
+          r.plainLyrics = txt;
+        }
+        useLyrics(tr, r); if (L.id === tr.id) lyShow(tr);
+      });
+      w.append(m, h('span', 'rd', r.duration ? fmtT(r.duration) : '')); box.append(w);
+    }
+    box.scrollTop = 0;
+  } catch (err) { if (tok !== findTok) return; box.textContent = ''; box.append(h('div', 'empty', cfT(S.lang, 'lyNotFound'))); }
+});
+"""
+lyr = lyr.replace(old_bar, new_bar)
+lyr = rep(
+    lyr,
+    ("const dd = Math.abs((r.duration || 0) - D);", "const dd = r.duration ? Math.abs(r.duration - D) : 10;"),
+    ("if (r.instrumental || !(r.syncedLyrics || r.plainLyrics)) return null;",
+     "if (r.instrumental || !(r.syncedLyrics || r.plainLyrics || r.geniusUrl)) return null;"),
+    ("if (a ? st < 0.6 || sa < 0.5 : st < 0.95 || dd > 3) return null;",
+     "if (a ? st < 0.6 || sa < 0.5 : st < 0.9 || (r.duration && dd > 5)) return null;"),
+    ("split(/\\s*(?:,|&|\\/|;|\\bfeat\\.?|\\bft\\.?|\\bx\\b)\\s*/i)",
+     "split(/\\s*(?:,|&|\\/|;|×|\\band\\b|\\bfeat\\.?|\\bft\\.?|\\bx\\b)\\s*/i)"),
+    ("const r = await autoFind(tr, ab.signal);", "const r = await autoFind(tr, ab.signal, force);"),
+    ("const note = v => (A.id === tr.id && v[0].r.syncedLyrics ? fitScore(parseLrc(v[0].r.syncedLyrics), tr.k, tr.o0) : 0) + v.length * 0.05;", "const note = v => v.length;"),
+    ("// plusieurs calages se valent : l'audio départage, sinon la majorité", "// plusieurs calages se valent : la majorité l'emporte"),
+    ("const keep = r => ({ id: r.id, title: r.trackName, artist: r.artistName, dur: r.duration, synced: r.syncedLyrics || '', plain: r.plainLyrics || '' });",
+     "const keep = r => ({ id: r.id, title: r.trackName, artist: r.artistName, dur: r.duration || 0, synced: r.syncedLyrics || '', plain: r.plainLyrics || '', source: r.source || 'LRCLIB' });"),
+    ("else lyMsg('Pas de paroles trouvées', `Rien pour « ${[tr.artist, tr.title].filter(Boolean).join(' - ')} ». Essaie avec un autre nom.`, 'Chercher autrement', openFind);",
+     "else lyMsg(tr('lyNotFound'), [tr_.artist, tr_.title].filter(Boolean).join(' - '), tr('search'), openFind);".replace('tr_.', 'tr.')),
+    ("lyMsg('Paroles indisponibles', navigator.onLine === false ? 'Tu es hors ligne.' : 'Le site de paroles ne répond pas.', 'Réessayer', () => lyLoad(tr, true));",
+     "lyMsg(tr('lyNotFound'), '', tr('lyRetry'), () => lyLoad(tr, true));"),
+    ("if (!L.synced) f.append(h('p', 'lynote', 'Paroles non synchronisées : elles ne défilent pas toutes seules.'));",
+     "if (!L.synced) f.append(h('p', 'lynote', tr('lyPlain')));"),
+    ("Paroles : lrclib.net · ${y.artist} - ${y.title}", "${y.source || 'LRCLIB'} · ${y.artist} - ${y.title}"),
+    ("const far = Math.abs(y.dur - D) > 4; $('lyFtTxt').textContent = tr.auto ? 'Calées d’après l’audio, à vérifier.' : far ? `Version de ${fmtT(y.dur)} : à caler ?` : 'Paroles décalées ?'; $('lyFtTxt').title = far ? `Ces paroles viennent d'une version de ${fmtT(y.dur)}, ton son dure ${fmtT(D)}.` : '';",
+     "$('lyFtTxt').textContent = tr('lyOff');"),
+    ("if (!ms || Math.abs(d) < 0.5 || document.hidden) return;", "if (!ms || !effSmoothLy() || Math.abs(d) < 0.5 || document.hidden) return;"),
+    ("toast('Paroles calées')", "toast(tr('synced'))"),
+    ("$('lyCal').textContent = v ? 'Annuler' : 'Caler'; if (v) { $('lyFtTxt').textContent = 'Clique la ligne que tu entends.'; lyBounds(); }",
+     "$('lyCal').textContent = v ? tr('cancel') : tr('lyCal'); if (v) { $('lyFtTxt').textContent = tr('lyClickLine'); lyBounds(); }"),
+    ("$('lyFtTxt').textContent = 'Paroles décalées ?';", "$('lyFtTxt').textContent = tr('lyOff');"),
+)
+# Évite le conflit de nom entre le paramètre `tr` dans lyLoad/lyShow/autoFind et notre fonction globale `tr(k)` !
+# Remplace les occurrences de `tr(` ajoutées par `cfT(S.lang, ` dans `lyr` pour zéro shadowing !
+lyr = lyr.replace("tr('", "cfT(S.lang, '")
+
+crp = rep(
+    sl('const cropCv =', '/* ---------- égaliseur'),
+    ('t / A.rate * 10', 't * 10'),
+    ("parseFloat(m[2].replace(',', '.'))) * A.rate", "parseFloat(m[2].replace(',', '.')))"),
+    ('!!A.buf', '!!A.id'),
+    ('!A.buf', '!A.id'),
+    ael,
+    (" * (ev.shiftKey ? 1 : 0.1) * A.rate", " * (ev.shiftKey ? 1 : 0.1)"),
+    (" * (e.shiftKey ? 10 : 1) * A.rate", " * (e.shiftKey ? 10 : 1)"),
+    ("full = calcPeaks(n, 0, dur())", "full = calcPeaks(n)"),
+    ("{ pick('play'); return; }", "return;"),
+    ("$('cropExp').addEventListener('click', () => exportSound(S.mode === 'radio'));\n", ""),
+    ("'#a9cf4b'", "'#ff7426'"),
+    ("g.fillStyle = !A.id ? '#2b2e2f' : t >= C_.a && t <= C_.b ? '#ff7426' : '#3f4344';",
+     "g.fillStyle = !A.id ? (isLight() ? '#e2e2e2' : '#2b2e2f') : t >= C_.a && t <= C_.b ? (isLight() ? '#ff5500' : '#ff7426') : (isLight() ? '#cccccc' : '#3f4344');"),
+    ("n.textContent = 'Gardé ';", "n.textContent = tr('cropKept') + ' ';"),
+)
+crp = rep(crp, (sl('function commitCut() {', 'for (const [i, k]', crp), """function commitCut() {
+  if (!A.id) return; const p = pos(), D = dur(); A.a = C_.a; A.b = C_.b; if (A.a <= 0.001 && A.b >= D - 0.001) delete CUTS[A.id]; else CUTS[A.id] = [+A.a.toFixed(2), A.b >= D - 0.001 ? null : +A.b.toFixed(2)]; store('cloudfm.coupes.v1', CUTS);
+  if (p < A.a - 0.05 || p > A.b - 0.05) seek(A.a); cropUI(); lyBounds(); kick();
+}
+"""))
+fit = sl('function fit(cv)', 'function calcPeaks')
+crp = 'const BAR = 2.5;\n' + B(fit) + crp
+
+eqp = rep(
+    sl('const EQ_F = [22', 'function eqSync()', src[src.index('/* ---------- égaliseur : 20'):]),
+    ("localStorage.getItem('faderfm.eq.v1') || '{}'", "localStorage.getItem('cloudfm.eq.v1') || localStorage.getItem('radiopro.eq.v1') || '{}'"),
+)
+equ = rep(
+    sl('function eqSync()', '/* ---------- scratch'),
+    ('faderfm.eq.v1', 'cloudfm.eq.v1'),
+    ('document.querySelectorAll', 'root.querySelectorAll'),
+    ("'#c7f557'", "isLight() ? '#ff5500' : '#ff7426'"),
+    ("'rgba(199,245,87,.34)'", "'rgba(255,116,38,.30)'"),
+    ("'rgba(199,245,87,.02)'", "'rgba(255,116,38,.02)'"),
+    ("g.fillStyle = 'rgba(255,255,255,.07)';", "g.fillStyle = isLight() ? 'rgba(0,0,0,.09)' : 'rgba(255,255,255,.07)';"),
+    ("g.fillStyle = 'rgba(255,255,255,.06)';", "g.fillStyle = isLight() ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.06)';"),
+    ("g.strokeStyle = 'rgba(255,255,255,.55)';", "g.strokeStyle = isLight() ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.55)';"),
+    ("const big = [['Préampli', -24, 12, 0, 0.5, () => E.pre, v => { E.pre = r1(v); eqEdit(); }, [12, 6, 0, -6, -12, -18, -24], 'Volume avant l’égaliseur, en dB'], ['Largeur', 0, 3, 1, 0.1, () => E.w, v => { E.w = r1(v); eqUI(); }, [3, 2.5, 2, 1.5, 1, 0.5, 0], 'Combien d’octaves de bandes voisines suivent quand tu bouges une bande (0 : la bande seule)']].map(([l, lo, hi, zero, step, get, set, sc, tip]) => { const s = vslider($('eqb'), { label: l, lo, hi, zero, step, get, set }); s.c.title = tip; for (const v of sc) { const e = h('span', 'sc', (hi === 3 ? v.toFixed(1).replace('.', ',') : String(v)).replace('-', '−')); e.style.top = 20 + 210 * (1 - (v - lo) / (hi - lo)) + 'px'; s.c.append(e); } s.c.append(h('span', 'hz', l)); return s; });",
+     "const EQ_PK = { 'Plat': 'eqFlat', 'Plus de basses': 'eqPBassUp', 'Moins de basses': 'eqPBassDn', 'Voix en avant': 'eqPVocal', 'Aigus brillants': 'eqPTreble', 'Électro': 'eqPElectro', 'Acoustique': 'eqPAcoustic', 'Petites enceintes': 'eqPSmall', 'Nuit': 'eqPNight', 'Voiture rock': 'eqPCar' };\n"
+     "const eqPreLbl = n => (EQ_PK[n] ? tr(EQ_PK[n]) : n);\n"
+     "const big = [['eqPre', -24, 12, 0, 0.5, () => E.pre, v => { E.pre = r1(v); eqEdit(); }, [12, 6, 0, -6, -12, -18, -24]], ['eqWidth', 0, 3, 1, 0.1, () => E.w, v => { E.w = r1(v); eqUI(); }, [3, 2.5, 2, 1.5, 1, 0.5, 0]]].map(([ik, lo, hi, zero, step, get, set, sc]) => { const s = vslider($('eqb'), { label: tr(ik), lo, hi, zero, step, get, set }); for (const v of sc) { const e = h('span', 'sc', (hi === 3 ? v.toFixed(1).replace('.', ',') : String(v)).replace('-', '−')); e.style.top = 20 + 210 * (1 - (v - lo) / (hi - lo)) + 'px'; s.c.append(e); } const lb = h('span', 'hz', tr(ik)); lb.dataset.i = ik; s.c.append(lb); return s; });"),
+    ("if (!E.name) add(s, '', 'Personnalisé'); const g = h('optgroup'); g.label = 'Préréglages'; Object.keys(PRESETS).concat('Voiture rock').forEach(n => add(g, n));",
+     "if (!E.name) add(s, '', tr('custom')); const g = h('optgroup'); g.label = tr('builtIn'); Object.keys(PRESETS).concat('Voiture rock').forEach(n => add(g, n, eqPreLbl(n)));"),
+    ("m.label = 'Les miens';", "m.label = tr('myPresets');"),
+    ("$('eqDel').disabled = !E.mine.some(p => p.name === E.name); $('eqCur').textContent = E.name || 'Personnalisé';",
+     "const canDel = E.mine.some(p => p.name === E.name); $('eqDel').disabled = !canDel; if ($('eqDel1')) $('eqDel1').disabled = !canDel; $('eqCur').textContent = E.name ? eqPreLbl(E.name) : tr('custom');"),
+    ("'Mon réglage '", "'EQ '"),
+    ("toast(`« ${n} » enregistré`);", "toast(tr('saved'));"),
+    ("toast('Ce nom est déjà pris, choisis-en un autre.');", "toast(n);"),
+)
+
+d1 = B(rep(
+    sl('const LVL_SEG', 'function specBins'),
+    ("const lvlCv = $('lvlCv'), specCv = $('specCv');", "const lvlCv = $('lvlCv');"),
+    ("let fbuf = null, bins = null; const SPEC_N = 74; const specH = new Float32Array(SPEC_N);\n", ""),
+    ("[224, 96, 62] : db > -9 ? [232, 196, 84] : db > -18 ? [190, 226, 86] : [95, 223, 132]",
+     "[240, 52, 48] : db > -9 ? [255, 86, 26] : db > -18 ? [255, 118, 36] : [235, 144, 68]"),
+))
+d2 = B(rep(
+    sl('function drawGR(dt)', '// petites barres'),
+    ("    if (!S.pro) continue;                         // panneau fermé : rien à dessiner\n", ""),
+    ("i === 5 ? '#f0a23a' : '#bfe85a'", "i === 5 ? '#ff3b30' : (isLight() ? '#ff5500' : '#ff7426')"),
+    ("'rgba(255,255,255,.075)'", "(isLight() ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.075)')"),
+)) + 'const txt = (e, s) => { if (e._t !== s) e.textContent = e._t = s; };'
+sure = B(rep(sl('function sure(b, f)', 'const trackMenu'), ("b.textContent = 'Supprimer ?';", "b.textContent = tr('confirmDel');")))
+
+for k, v in dict(LVLSCALE=lvs, NAMES=nam, SORTABLE=srt, LYRICS_JS=lyr, CROP_JS=crp, EQ_JS=sure + equ, DRAW1=d1, DRAW2=d2).items():
+    assert '@@' + k + '@@' in js, k
+    js = js.replace('@@' + k + '@@', v.strip())
+assert '@@' not in js and '@@' not in html
+
+util = (
+    "const clamp = (v, a, b) => Math.min(b, Math.max(a, v));\n"
+    "const fr = (v, d = 1) => v.toFixed(d).replace('.', ',').replace(/^-(0,0+)$/, '$1');\n"
+    "const sgn = (v, d = 1) => (v > 0.0001 ? '+' : '') + fr(v, d);\n"
+    "const num = n => String(n).replace(/\\B(?=(\\d{3})+$)/g, '\\u202f');\n"
+)
+q = lambda s: 'String.raw`' + s + '`' if '`' not in s and '${' not in s and '\\' not in s else json.dumps(s, ensure_ascii=False)
+core = rd('core.js')
+def compact_js(s):
+    s = re.sub(r'(?m)^[ \t]+', '', s)
+    s = re.sub(r'\n{2,}', '\n', s)
+    return s
+out = (
+    "/* cloudFM pour SoundCloud */\n"
+    "(() => {\n'use strict';\n"
+    "if (window.__cloudFM) return; const CF = window.__cloudFM = {};\n"
+    "const DSP = " + q(dsp) + ";\n"
+    "const CSS_ = " + q(css) + ";\n"
+    "const HTML_ = " + q(html) + ";\n"
+    + util + i18n_embed + compact_js(eqp)
+    + compact_js(core).replace("if (document.readyState === 'loading')", "@@FIN@@if (document.readyState === 'loading')", 1)
+)
+out = out.replace('@@FIN@@', compact_js(js) + "\n/* ---------- ressources ---------- */\n", 1) + '})();\n'
+
+for bad in ('#c7f557', '#b5e35a', '#a9cf4b', '#bfe85a', '#2f331d', '#9dbb52', '#6d7360', '199,245,87', '95, 223, 132', '190, 226, 86', 'CloudFM'):
+    assert bad not in out, f'Résidu interdit trouvé: {bad}'
+
+ext_dir = os.path.join(ROOT, 'extension')
+icons_dir = os.path.join(ext_dir, 'icons')
+os.makedirs(icons_dir, exist_ok=True)
+open(os.path.join(ext_dir, 'radio.js'), 'w', encoding='utf-8', newline='\n').write(out)
+
+for fname in ('i18n.js', 'background.js', 'bridge.js', 'pip.js', 'popup.html', 'popup.css', 'popup.js'):
+    shutil.copyfile(os.path.join(DIR, fname), os.path.join(ext_dir, fname))
+
+manifest = {
+    "manifest_version": 3,
+    "name": "cloudFM",
+    "short_name": "cloudFM",
+    "version": "1.3.0",
+    "description": "cloudFM · Radio FM, reverb, speed, EQ, lyrics, presets & shuffle for SoundCloud.",
+    "minimum_chrome_version": "111",
+    "permissions": ["tabs", "scripting", "storage"],
+    "host_permissions": [
+        "https://*/*",
+        "http://*/*",
+        "https://soundcloud.com/*",
+        "https://lrclib.net/*",
+        "https://genius.com/*",
+        "https://music.163.com/*",
+        "https://lyrics.kugou.com/*",
+        "https://api.lyrics.ovh/*",
+        "https://api.deezer.com/*",
+        "https://songbpm.com/*",
+        "https://translate.googleapis.com/*"
+    ],
+    "web_accessible_resources": [
+        {
+            "resources": ["popup.html", "popup.css", "popup.js", "i18n.js"],
+            "matches": ["http://*/*", "https://*/*"]
+        }
+    ],
+    "icons": {
+        "16": "icons/16.png",
+        "48": "icons/48.png",
+        "128": "icons/128.png"
+    },
+    "action": {
+        "default_title": "cloudFM",
+        "default_popup": "popup.html",
+        "default_icon": {
+            "16": "icons/16.png",
+            "48": "icons/48.png",
+            "128": "icons/128.png"
+        }
+    },
+    "background": {
+        "service_worker": "background.js"
+    },
+    "content_scripts": [
+        {
+            "matches": ["https://soundcloud.com/*"],
+            "js": ["radio.js"],
+            "run_at": "document_start",
+            "world": "MAIN"
+        },
+        {
+            "matches": ["https://soundcloud.com/*"],
+            "js": ["bridge.js"],
+            "run_at": "document_start",
+            "world": "ISOLATED"
+        }
+    ]
+}
+json.dump(manifest, open(os.path.join(ext_dir, 'manifest.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=2)
+
+# --- Génération des nouvelles icônes cloudFM (nuage orange + 4 barres FM sculptées) ---
+def write_png(path, w, h, rgba_rows):
+    def chunk(tag, data):
+        return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
+    raw = b''.join(b'\x00' + bytes(row) for row in rgba_rows)
+    png = (
+        b'\x89PNG\r\n\x1a\n'
+        + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0))
+        + chunk(b'IDAT', zlib.compress(raw, 9))
+        + chunk(b'IEND', b'')
+    )
+    open(path, 'wb').write(png)
+
+def sdf_rrect(x, y, cx, cy, hw, hh, r):
+    dx = abs(x - cx) - (hw - r)
+    dy = abs(y - cy) - (hh - r)
+    return math.hypot(max(dx, 0.0), max(dy, 0.0)) + min(max(dx, dy), 0.0) - r
+
+def sdf_circle(x, y, cx, cy, r):
+    return math.hypot(x - cx, y - cy) - r
+
+def in_cloud(x, y):
+    # Nuage géométrique net centré dans le carré [0..1]
+    d1 = sdf_circle(x, y, 0.30, 0.57, 0.165)
+    d2 = sdf_circle(x, y, 0.50, 0.43, 0.215)
+    d3 = sdf_circle(x, y, 0.71, 0.56, 0.160)
+    d4 = sdf_rrect(x, y, 0.505, 0.62, 0.275, 0.115, 0.09)
+    return min(d1, d2, d3, d4) <= 0.0
+
+def render_icon(size):
+    bars = [
+        (0.32, 0.585, 0.032, 0.085),
+        (0.44, 0.540, 0.032, 0.130),
+        (0.56, 0.505, 0.032, 0.165),
+        (0.68, 0.560, 0.032, 0.110),
+    ]
+    ss = 4
+    rows = []
+    for py in range(size):
+        row = bytearray(size * 4)
+        for px in range(size):
+            ar = ag = ab = aa = 0.0
+            for sy in range(ss):
+                y = (py + (sy + 0.5) / ss) / size
+                for sx in range(ss):
+                    x = (px + (sx + 0.5) / ss) / size
+                    d_bg = sdf_rrect(x, y, 0.5, 0.5, 0.47, 0.47, 0.22)
+                    if d_bg > 0.0:
+                        continue
+                    t = y
+                    r = 24 - 8 * t
+                    g = 23 - 8 * t
+                    b = 24 - 8 * t
+                    if d_bg > -0.025:
+                        rim = max(0.0, 1.0 - y / 0.45)
+                        r += 16 * rim; g += 10 * rim; b += 7 * rim
+                    if in_cloud(x, y):
+                        cut = False
+                        for cx, cy, hw, hh in bars:
+                            if sdf_rrect(x, y, cx, cy, hw, hh, hw) <= 0.0:
+                                cut = True
+                                break
+                        if not cut:
+                            bt = max(0.0, min(1.0, (y - 0.22) / 0.52))
+                            r = 255.0
+                            g = 152.0 * (1 - bt) + 82.0 * bt
+                            b = 64.0 * (1 - bt) + 6.0 * bt
+                        else:
+                            r = 20.0; g = 19.0; b = 20.0
+                    ar += r; ag += g; ab += b; aa += 255.0
+            n = ss * ss
+            if aa > 0:
+                cnt = aa / 255.0
+                row[px * 4 + 0] = min(255, int(round(ar / cnt)))
+                row[px * 4 + 1] = min(255, int(round(ag / cnt)))
+                row[px * 4 + 2] = min(255, int(round(ab / cnt)))
+                row[px * 4 + 3] = min(255, int(round(aa / n)))
+        rows.append(row)
+    write_png(os.path.join(icons_dir, f'{size}.png'), size, size, rows)
+
+for sz in (16, 48, 128):
+    render_icon(sz)
+
+exp_dir = os.path.join(ROOT, 'export')
+os.makedirs(exp_dir, exist_ok=True)
+zip_path = os.path.join(exp_dir, 'cloudFM-SoundCloud.zip')
+zip_files = (
+    'LISEZMOI.txt', 'manifest.json', 'i18n.js', 'radio.js', 'background.js', 'bridge.js', 'pip.js',
+    'popup.html', 'popup.css', 'popup.js',
+    'icons/16.png', 'icons/48.png', 'icons/128.png'
+)
+with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+    for rel in zip_files:
+        fp = os.path.join(ext_dir, rel)
+        if os.path.exists(fp):
+            zf.write(fp, 'cloudFM-SoundCloud/' + rel)
+
+print(f'cloudFM v1.3 build OK -> radio.js: {len(out)//1024} Ko, zip: {os.path.getsize(zip_path)//1024} Ko')

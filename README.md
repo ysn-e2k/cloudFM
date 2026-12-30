@@ -72,14 +72,8 @@ Real-time Radio FM DSP, 20-band EQ, synced & translated lyrics, true shuffle, pe
     <td align="center" width="50%">
       <img src="assets/screenshots/lyrics-translate.jpg" alt="One-click lyrics translation" height="460" />
       <br />
-      <sub><b>Instant Lyrics Translation</b> — One-click translation into any of the 14 UI languages</sub>
+      <sub><b>Instant Lyrics Translation and Per-Track Waveform Trim</b> — One-click translation into any of the 14 UI languages - Custom Start/End markers saved per track</sub>
     </td>
-    <td align="center" width="50%">
-      <img src="assets/screenshots/trim.jpg" alt="Per-track waveform trimmer" height="460" />
-      <br />
-      <sub><b>Per-Track Waveform Trim</b> — Custom Start/End markers saved per track</sub>
-    </td>
-  </tr>
   <tr>
     <td align="center" colspan="2">
       <img src="assets/screenshots/ultra-performance.jpg" alt="Ultra Performance mode with side lyrics" width="100%" />

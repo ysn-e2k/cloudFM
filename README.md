@@ -57,25 +57,28 @@ Real-time Radio FM DSP, 20-band EQ, synced & translated lyrics, true shuffle, pe
 
 <table>
   <tr>
-    <td align="center" width="50%">
-      <img src="assets/screenshots/synced-lyrics.jpg" alt="Synced lyrics and Friends tab on SoundCloud" />
+    <td align="center">
+      <img src="assets/screenshots/synced-lyrics.jpg" alt="Synced lyrics and Friends tab on SoundCloud" width="100%" />
       <br />
       <sub><b>Synced Lyrics &amp; Profile Friends</b> — Dockable left/right panel with live synced lyrics</sub>
     </td>
-    <td align="center" width="50%">
-      <img src="assets/screenshots/pip-mode.jpg" alt="Borderless floating PiP mode over X/Twitter" />
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/screenshots/pip-mode.jpg" alt="Borderless floating PiP mode over X/Twitter" width="100%" />
       <br />
       <sub><b>Borderless Floating PiP</b> — Move &amp; resize freely over any website</sub>
     </td>
   </tr>
   <tr>
-    <td align="center" width="50%">
-      <img src="assets/screenshots/lyrics-translate.jpg" alt="One-click lyrics translation" height="460" />
+    <td align="center">
+      <img src="assets/screenshots/lyrics-translate.jpg" alt="Instant lyrics translation and per-track waveform trim" width="100%" />
       <br />
-      <sub><b>Instant Lyrics Translation and Per-Track Waveform Trim</b> — One-click translation into any of the 14 UI languages - Custom Start/End markers saved per track</sub>
+      <sub><b>Instant Lyrics Translation &amp; Per-Track Waveform Trim</b> — One-click translation into any of the 14 UI languages · Custom Start/End markers saved per track</sub>
     </td>
+  </tr>
   <tr>
-    <td align="center" colspan="2">
+    <td align="center">
       <img src="assets/screenshots/ultra-performance.jpg" alt="Ultra Performance mode with side lyrics" width="100%" />
       <br />
       <sub><b>Ultra Performance Mode</b> — Minimalist low-CPU/GPU player with optional left/right lyrics</sub>

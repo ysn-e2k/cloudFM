@@ -310,8 +310,8 @@ class RadioProcessor extends AudioWorkletProcessor {
     const N = this.N = Math.max(8, Math.round(0.0015 * fs));
     const C = this.C = nextPow2(N + 2);
     this.Cmask = C - 1;
-    this.dl = [new Float64Array(N), new Float64Array(N)];
-    this.pk = new Float64Array(C);
+    this.dl = [new Float32Array(N), new Float32Array(N)];
+    this.pk = new Float32Array(C);
     this.dq = new Int32Array(C);
     this.dqH = 0; this.dqT = 0; this.n = 0; this.dlI = 0;
     this.limG = 1; this.limA = 1 - Math.exp(-1 / (N * 0.35)); this.limR = 1 - Math.exp(-1 / (0.08 * fs));
@@ -375,7 +375,7 @@ class RadioProcessor extends AudioWorkletProcessor {
     const oL = out[0], oR = out[1] || out[0], n = oL.length;
     if (!inp || !inp.length) {
       if (this.reverb.tail > 1e-6) {
-        if (!this.w || this.w[0].length < n) this.w = Array.from({ length: 5 }, () => new Float64Array(n));
+        if (!this.w || this.w[0].length < n) this.w = Array.from({ length: 5 }, () => new Float32Array(n));
         const l = this.w[0], r = this.w[1]; l.fill(0); r.fill(0);
         this.reverb.process(l, r, n, this.p.reverb, this.p.reverbSize);
         const ceil = dB(Math.min(0, this.p.ceiling));
@@ -416,23 +416,22 @@ class RadioProcessor extends AudioWorkletProcessor {
     const g0 = this.agcPrev, g1 = dB(this.agcGain); this.agcPrev = g1;
     const comp = Math.max(0, Math.min(1, p.comp));
     const ratio = 1 + comp * RATIO_K, slope = 1 - 1 / ratio, knee = 6;
-    const thr = this.thr, mkl = this.mkl;
+    const thr = this.thr, mkl = this.mkl, trimDb = OUT_TRIM + comp * 2.0;
     for (let b = 0; b < 5; b++) {
       thr[b] = BANDS[b].typ + 6 - comp * 12;
-      mkl[b] = BANDS[b].mk * comp * 4.5;
+      mkl[b] = BANDS[b].mk * comp * 4.5 + trimDb;
     }
     const sW = (p.width * 0.01) * (1 - SIDE_CUT * s.voice);
     const dsAmt = Math.max(0, Math.min(1, p.deess)), dsThr = DS_THR + (1 - dsAmt) * 10, dsSlope = 0.35 + dsAmt * 0.8;
-    const trim = dB(OUT_TRIM + comp * 2.0);
     const ceil = dB(Math.min(0, p.ceiling));
     const e = this.eq, sp = this.split, env = this.env, cA = this.coefA, cR = this.coefR;
     const mx = this.mx, kT = this.kT, kC = this.kC;
     if (!this.w || this.w[0].length < n) {
-      this.w = Array.from({ length: 5 }, () => new Float64Array(n));
-      this.bL = Array.from({ length: 5 }, () => new Float64Array(n));
-      this.bR = Array.from({ length: 5 }, () => new Float64Array(n));
-      this.e8 = Array.from({ length: 5 }, () => new Float64Array((n >> 3) + 1));
-      this.d8 = new Float64Array((n >> 3) + 1);
+      this.w = Array.from({ length: 5 }, () => new Float32Array(n));
+      this.bL = Array.from({ length: 5 }, () => new Float32Array(n));
+      this.bR = Array.from({ length: 5 }, () => new Float32Array(n));
+      this.e8 = Array.from({ length: 5 }, () => new Float32Array((n >> 3) + 1));
+      this.d8 = new Float32Array((n >> 3) + 1);
     }
     const [l, r, m, sd, sb] = this.w, bL = this.bL, bR = this.bR, e8 = this.e8, d8 = this.d8;
     const dg = (g1 - g0) / n;
@@ -496,7 +495,6 @@ class RadioProcessor extends AudioWorkletProcessor {
       }
       kC[b] = k; kT[b] = t_; mx[b] = top;
     }
-    for (let i = 0; i < n; i++) { l[i] *= trim; r[i] *= trim; }
     if (this.fm) {
       block2(this.fm[0][0], this.fm[0][1], l, n);
       block2(this.fm[1][0], this.fm[1][1], r, n);
@@ -563,13 +561,13 @@ class EqProcessor extends AudioWorkletProcessor {
     this.g = new Float64Array(20); this.t = new Float64Array(20); this.pre = 1; this.preT = 1; this.k = 1 - Math.exp(-128 / (fs * 0.012));
     const N = this.N = Math.round(0.003 * fs), M = this.M = N + 1, Q = nextPow2(N + 2);
     this.Qmask = Q - 1;
-    this.dl = [new Float64Array(N), new Float64Array(N)];
-    this.rq = new Float64Array(Q).fill(1);
-    this.bx = new Float64Array(M).fill(1);
+    this.dl = [new Float32Array(N), new Float32Array(N)];
+    this.rq = new Float32Array(Q).fill(1);
+    this.bx = new Float32Array(M).fill(1);
     this.sum = M;
     this.dq = new Int32Array(Q);
-    this.h = 0; this.e = 0; this.n = 0; this.dlI = 0; this.bxI = 0;
-    this.rel = 1; this.kr = 1 - Math.exp(-1 / (0.09 * fs)); this.x = [new Float64Array(128), new Float64Array(128)];
+    this.h = 0; this.e = 0; this.n = 0; this.dlI = 0; this.bxI = 0; this.flatClean = true;
+    this.rel = 1; this.kr = 1 - Math.exp(-1 / (0.09 * fs)); this.x = [new Float32Array(128), new Float32Array(128)];
     this.port.onmessage = e => this.set(e.data);
     const p = o && o.processorOptions;
     if (p && p.g) { this.set(p); this.g.set(this.t); this.pre = this.preT; for (let i = 0; i < 20; i++) if (this.g[i]) this.coef(i); }
@@ -582,19 +580,17 @@ class EqProcessor extends AudioWorkletProcessor {
     let on = Math.abs(this.pre - 1) > 1e-6 || this.preT !== 1;
     for (let i = 0; i < 20; i++) if (this.g[i] || this.t[i]) { on = true; break; }
 
-    // Chemin rapide sans clic quand l'égaliseur est plat/désactivé : simple ligne à retard sans limiteur ni deque
+    // Chemin rapide sans clic quand l'égaliseur est plat/désactivé : simple ligne à retard zéro-allocation
     if (!on && this.rel >= 0.999999 && Math.abs(this.sum - M) < 1e-5) {
+      if (!this.flatClean) { this.rq.fill(1); this.bx.fill(1); this.h = 0; this.e = 0; this.bxI = 0; this.sum = M; this.flatClean = true; }
       const s0 = I && I[0], s1 = I && (I[1] || I[0]);
-      let y = this.dlI, a = this.bxI, k = this.n;
-      const rq = this.rq, bx = this.bx;
+      let y = this.dlI;
       if (s0) {
         for (let j = 0; j < n; j++) {
           o0[j] = d0[y]; d0[y] = s0[j];
           if (o1) o1[j] = d1[y];
           d1[y] = s1[j];
           if (++y === N) y = 0;
-          rq[k & Qmask] = 1; bx[a] = 1; if (++a === M) a = 0;
-          k++;
         }
       } else {
         for (let j = 0; j < n; j++) {
@@ -602,17 +598,15 @@ class EqProcessor extends AudioWorkletProcessor {
           if (o1) o1[j] = d1[y];
           d1[y] = 0;
           if (++y === N) y = 0;
-          rq[k & Qmask] = 1; bx[a] = 1; if (++a === M) a = 0;
-          k++;
         }
       }
-      this.dlI = y; this.bxI = a; this.n = k; this.h = 0; this.e = 0; this.sum = M;
-      if (this.n > 1e8) this.n = this.n & Qmask;
+      this.dlI = y;
       return true;
     }
+    this.flatClean = false;
 
     const x = this.x;
-    if (x[0].length < n) { x[0] = new Float64Array(n); x[1] = new Float64Array(n); }
+    if (x[0].length < n) { x[0] = new Float32Array(n); x[1] = new Float32Array(n); }
     for (let c = 0; c < 2; c++) { const s = I && (I[c] || I[0]); if (s) x[c].set(s); else x[c].fill(0, 0, n); }
     for (let i = 0; i < 20; i++) {
       const d = this.t[i] - this.g[i];

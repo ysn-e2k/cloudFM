@@ -8,6 +8,27 @@
   const pending = new Map();
   let seq = 0;
 
+  function safeSend(msg, kind, id, fallback) {
+    try {
+      chrome.runtime.sendMessage(msg, resp => {
+        const err = chrome.runtime.lastError;
+        window.postMessage({
+          __cfBridge: 'iso->main',
+          kind,
+          id,
+          data: err ? Object.assign({}, fallback, { error: err.message }) : (resp || fallback),
+        }, ORIGIN);
+      });
+    } catch (e) {
+      window.postMessage({
+        __cfBridge: 'iso->main',
+        kind,
+        id,
+        data: Object.assign({}, fallback, { ctxLost: true, error: String(e && e.message || e) }),
+      }, ORIGIN);
+    }
+  }
+
   // Requêtes venant du monde MAIN (radio.js) vers le service worker (ex : paroles multi-sources)
   window.addEventListener('message', ev => {
     if (ev.source !== window || ev.origin !== ORIGIN) return;
@@ -19,45 +40,15 @@
       return;
     }
     if (d.kind === 'lyrics') {
-      chrome.runtime.sendMessage({ __cf: 'lyrics', req: d.req }, resp => {
-        const err = chrome.runtime.lastError;
-        window.postMessage({
-          __cfBridge: 'iso->main',
-          kind: 'lyricsRes',
-          id: d.id,
-          data: err ? { ok: false, list: [], error: err.message } : (resp || { ok: false, list: [] }),
-        }, ORIGIN);
-      });
+      safeSend({ __cf: 'lyrics', req: d.req }, 'lyricsRes', d.id, { ok: false, list: [] });
     } else if (d.kind === 'geniusPage') {
-      chrome.runtime.sendMessage({ __cf: 'geniusPage', url: d.url }, resp => {
-        const err = chrome.runtime.lastError;
-        window.postMessage({
-          __cfBridge: 'iso->main',
-          kind: 'geniusRes',
-          id: d.id,
-          data: err ? { ok: false, text: '', error: err.message } : (resp || { ok: false, text: '' }),
-        }, ORIGIN);
-      });
+      safeSend({ __cf: 'geniusPage', url: d.url }, 'geniusRes', d.id, { ok: false, text: '' });
     } else if (d.kind === 'bpm') {
-      chrome.runtime.sendMessage({ __cf: 'bpm', req: d.req }, resp => {
-        const err = chrome.runtime.lastError;
-        window.postMessage({
-          __cfBridge: 'iso->main',
-          kind: 'bpmRes',
-          id: d.id,
-          data: err ? { ok: false, bpm: 0, error: err.message } : (resp || { ok: false, bpm: 0 }),
-        }, ORIGIN);
-      });
+      safeSend({ __cf: 'bpm', req: d.req }, 'bpmRes', d.id, { ok: false, bpm: 0 });
     } else if (d.kind === 'translate') {
-      chrome.runtime.sendMessage({ __cf: 'translate', req: d.req }, resp => {
-        const err = chrome.runtime.lastError;
-        window.postMessage({
-          __cfBridge: 'iso->main',
-          kind: 'translateRes',
-          id: d.id,
-          data: err ? { ok: false, lines: [], error: err.message } : (resp || { ok: false, lines: [] }),
-        }, ORIGIN);
-      });
+      safeSend({ __cf: 'translate', req: d.req }, 'translateRes', d.id, { ok: false, lines: [] });
+    } else if (d.kind === 'romanize') {
+      safeSend({ __cf: 'romanize', req: d.req }, 'romanizeRes', d.id, { ok: false, lines: [] });
     } else if (d.kind === 'onboardCheck') {
       try {
         chrome.storage.local.get('cf_onboard', res => {

@@ -1,6 +1,7 @@
 function buildPanel() {
 const $ = id => root.getElementById(id), all = s => root.querySelectorAll(s);
 if (!document.getElementById('cf-fonts')) { const l = h('link'); l.id = 'cf-fonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Archivo:ital,wght@1,800;1,900&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'; document.head.append(l); }
+for (const stale of root.querySelectorAll('#box, #eqm, #exm, #amFs')) stale.remove();
 const tpl = document.createElement('template'); tpl.innerHTML = HTML_; root.insertBefore(tpl.content, $('toast'));
 const box = $('box'), fmtT = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const effRM = () => !!S.reduceMotion;
@@ -12,14 +13,17 @@ const effGR = () => !S.reduceMotion && S.showGR;
 const VOL_ON = '<path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>';
 const VOL_LO = '<path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>';
 const VOL_OFF = '<path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/>';
+const REP_ICO = '<path d="M17 2.5 21 6.5 17 10.5"/><path d="M3 11.5v-1a4 4 0 0 1 4-4h14"/><path d="M7 21.5 3 17.5 7 13.5"/><path d="M21 12.5v1a4 4 0 0 1-4 4H3"/>';
+const REP_ONE_ICO = REP_ICO + '<text x="12" y="14.7" text-anchor="middle" font-size="7.5" font-weight="800" font-family="Inter,system-ui,sans-serif" fill="currentColor" stroke="none">1</text>';
 
-let settingsOpen = false, lyFull = false;
+let settingsOpen = false, lyFull = false, amOpen = false, amWrap = null, uWrap = null;
 function setLyFull(v) {
   lyFull = !!v;
   box.classList.toggle('ly-full', lyFull);
   if ($('lyExp')) $('lyExp').setAttribute('aria-expanded', lyFull);
 }
 const handleEsc = () => {
+  if (amOpen) { closeAmFs(); return; }
   if (root.activeElement && root.activeElement.classList && root.activeElement.classList.contains('val-in')) { root.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return; }
   if (!$('rPreName').hidden) { rPreNaming(false); return; }
   if ($('eqName1') && !$('eqName1').hidden) { eqNaming1(false); return; }
@@ -43,58 +47,211 @@ function updateIdleDim() {
   box.style.setProperty('--idle-op', (clamp(S.idleOpacity, 0, 90) / 100).toFixed(2));
   const focusedIn = !!root.activeElement && root.activeElement.matches && root.activeElement.matches('input:not([type=range]),select');
   const modalOn = $('eqm').classList.contains('open') || ($('exm') && $('exm').classList.contains('open'));
-  box.classList.toggle('idle-dim', !!(S.lowOpacity && S.open && !hovered && !focusedIn && !modalOn && !box.classList.contains('dragging')));
+  box.classList.toggle('idle-dim', !!(S.lowOpacity && S.open && !hovered && !focusedIn && !modalOn && !box.classList.contains('dragging') && !box.classList.contains('resizing')));
 }
 box.addEventListener('pointerenter', () => { hovered = true; updateIdleDim(); });
 box.addEventListener('pointerleave', () => { hovered = false; updateIdleDim(); });
 box.addEventListener('focusin', updateIdleDim);
 box.addEventListener('focusout', () => setTimeout(updateIdleDim, 0));
 
-/* ---------- Déplacement gauche / droite avec lancer rapide (poignée 6 points) ---------- */
-box.classList.toggle('left', S.side === 'left');
+/* ---------- Capsule coulissante & goutte élastique Apple Liquid Glass ---------- */
+function syncLgInd(el, animate) {
+  if (!el) return;
+  let ind = el.querySelector(':scope > .lg-ind');
+  if (curTheme !== 'glass') {
+    if (ind) { ind.style.opacity = '0'; ind._init = false; }
+    return;
+  }
+  const btn = el.querySelector('button.on');
+  if (!ind) { ind = h('span', 'lg-ind'); ind.setAttribute('aria-hidden', 'true'); el.insertBefore(ind, el.firstChild); }
+  if (!btn || el.hidden || !btn.offsetWidth) { ind.style.opacity = '0'; ind._init = false; return; }
+  const x = btn.offsetLeft, y = btn.offsetTop, w = btn.offsetWidth, hr = btn.offsetHeight;
+  const moved = ind._init && (Math.abs(ind._lx - x) > 1 || Math.abs(ind._lw - w) > 1);
+  if (!ind._init || !animate || effRM()) {
+    ind.classList.add('no-tr');
+    ind.classList.remove('moving');
+    ind.style.setProperty('--lx', x + 'px');
+    ind.style.setProperty('--ly', y + 'px');
+    ind.style.setProperty('--lw', w + 'px');
+    ind.style.setProperty('--lh', hr + 'px');
+    ind.style.opacity = '1';
+    void ind.offsetWidth;
+    ind.classList.remove('no-tr');
+  } else {
+    ind.style.setProperty('--lx', x + 'px');
+    ind.style.setProperty('--ly', y + 'px');
+    ind.style.setProperty('--lw', w + 'px');
+    ind.style.setProperty('--lh', hr + 'px');
+    ind.style.opacity = '1';
+    if (moved) {
+      ind.classList.add('moving');
+      clearTimeout(ind._tmr);
+      ind._tmr = setTimeout(() => ind.classList.remove('moving'), 340);
+    }
+  }
+  ind._lx = x; ind._lw = w; ind._init = true;
+}
+function syncAllLgInd(animate) {
+  syncLgInd($('tabBar'), animate);
+  syncLgInd($('deckMd'), animate);
+}
+root.addEventListener('click', e => {
+  const sw = e.target && e.target.closest && e.target.closest('.sw');
+  if (!sw || curTheme !== 'glass' || effRM()) return;
+  sw.classList.add('lg-pop');
+  clearTimeout(sw._lgT);
+  sw._lgT = setTimeout(() => sw.classList.remove('lg-pop'), 280);
+}, true);
+
+/* ---------- Redimensionnement (bouton coin style PiP) + Aimantage 4 coins / gauche-droite ---------- */
+const WIN_MIN_W = 320, WIN_MAX_W = 540, WIN_MIN_H = 300, WIN_TOP = 56, WIN_BOT = 62, WIN_PAD = 14;
+const getAvailW = () => Math.max(WIN_MIN_W, window.innerWidth - WIN_PAD * 2);
+const getAvailH = () => Math.max(WIN_MIN_H, Math.min(900, window.innerHeight - WIN_TOP - WIN_BOT));
+const isCompactCornerH = (h, avH) => h > 0 && h <= avH * 0.78;
+function applyPanelGeom() {
+  const avW = getAvailW(), avH = getAvailH();
+  const w = S.panelW ? clamp(S.panelW, WIN_MIN_W, Math.min(WIN_MAX_W, avW)) : Math.min(404, avW);
+  let h = S.panelH ? clamp(S.panelH, WIN_MIN_H, avH) : 0;
+  if (h >= avH - 22) h = 0;
+  const cornerOk = isCompactCornerH(h, avH);
+  box.style.width = w + 'px';
+  if (h > 0) {
+    box.style.height = h + 'px';
+    if (cornerOk && S.vside === 'top') { box.style.top = WIN_TOP + 'px'; box.style.bottom = 'auto'; }
+    else { box.style.top = 'auto'; box.style.bottom = WIN_BOT + 'px'; }
+  } else {
+    box.style.height = '';
+    box.style.top = '';
+    box.style.bottom = '';
+  }
+  const compactW = w < 372;
+  box.classList.toggle('left', S.side === 'left');
+  if (amWrap) amWrap.classList.toggle('side-left', S.side === 'left');
+  box.classList.toggle('vtop', cornerOk && S.vside === 'top');
+  box.classList.toggle('corner-ok', cornerOk);
+  box.classList.toggle('compact-w', compactW);
+  box.classList.toggle('compact-h', h > 0 && h < 450);
+  const vw = $('dVolWrap'), tb = $('deckTbar'), db = $('deckBar'), md = $('deckMd');
+  if (vw && tb && db && md) {
+    if (compactW && vw.parentNode !== db) db.insertBefore(vw, md);
+    else if (!compactW && vw.parentNode !== tb) tb.appendChild(vw);
+  }
+  syncAllLgInd(false);
+}
+applyPanelGeom();
+window.addEventListener('resize', () => {
+  if (box.classList.contains('dragging') || box.classList.contains('resizing')) return;
+  applyPanelGeom();
+  if (amOpen && amWrap && L.synced) {
+    const bx = amWrap.querySelector('#amLyBox'), inn = amWrap.querySelector('#amLyIn');
+    const H = bx ? bx.clientHeight : 0;
+    if (H && inn) { inn.style.paddingTop = Math.round(H * 0.36) + 'px'; inn.style.paddingBottom = Math.round(H * 0.46) + 'px'; amTick(true); }
+  }
+  if (S.open && !ultraOn && !amOpen) { if (S.tab === 'e') eqDraw(); else if (S.tab === 'c') { full = null; cropW = cropCv.clientWidth; drawCrop(); } }
+}, { passive: true });
 {
   const grip = $('dragHandle');
   let dg = null;
   grip.addEventListener('pointerdown', e => {
     if (e.button) return; e.preventDefault(); grip.setPointerCapture(e.pointerId);
-    const r = box.getBoundingClientRect();
-    dg = { x0: e.clientX, left0: r.left, w: r.width, dx: 0, pts: [{ x: e.clientX, t: performance.now() }] };
+    const r = box.getBoundingClientRect(), avH = getAvailH();
+    const cornerMode = isCompactCornerH(r.height, avH);
+    dg = { x0: e.clientX, y0: e.clientY, left0: r.left, top0: r.top, w: r.width, h: r.height, dx: 0, dy: 0, cornerMode, pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
     box.classList.remove('snapping'); box.style.transitionDuration = ''; box.classList.add('dragging'); updateIdleDim();
   });
   grip.addEventListener('pointermove', e => {
     if (!dg) return;
     const now = performance.now();
-    const minDx = 14 - dg.left0, maxDx = (window.innerWidth - dg.w - 14) - dg.left0;
+    const minDx = WIN_PAD - dg.left0, maxDx = (window.innerWidth - dg.w - WIN_PAD) - dg.left0;
     dg.dx = clamp(e.clientX - dg.x0, Math.min(minDx, maxDx), Math.max(minDx, maxDx));
-    dg.pts.push({ x: e.clientX, t: now });
+    if (dg.cornerMode) {
+      const minDy = WIN_TOP - dg.top0, maxDy = (window.innerHeight - WIN_BOT - dg.h) - dg.top0;
+      dg.dy = clamp(e.clientY - dg.y0, Math.min(minDy, maxDy), Math.max(minDy, maxDy));
+    } else {
+      dg.dy = 0;
+    }
+    dg.pts.push({ x: e.clientX, y: e.clientY, t: now });
     while (dg.pts.length > 2 && now - dg.pts[0].t > 110) dg.pts.shift();
-    box.style.transform = `translate3d(${dg.dx.toFixed(1)}px,0,0)`;
+    box.style.transform = `translate3d(${dg.dx.toFixed(1)}px,${dg.dy.toFixed(1)}px,0)`;
   });
   const finishDrag = () => {
     if (!dg) return;
     const d = dg; dg = null;
     const now = performance.now();
     const recent = d.pts.filter(p => now - p.t <= 110);
-    let vx = 0;
+    let vx = 0, vy = 0;
     if (recent.length >= 2) {
       const p0 = recent[0], p1 = recent[recent.length - 1], dt = p1.t - p0.t;
-      if (dt > 4) vx = (p1.x - p0.x) / dt;
+      if (dt > 4) { vx = (p1.x - p0.x) / dt; vy = (p1.y - p0.y) / dt; }
     }
     let newSide;
-    if (Math.abs(vx) >= 0.42 && Math.abs(d.dx) >= 18) newSide = vx < 0 ? 'left' : 'right';
+    if (Math.abs(vx) >= 0.42 && Math.abs(d.dx) >= 22 && Math.abs(vx) >= Math.abs(vy) * 0.4) newSide = vx < 0 ? 'left' : 'right';
     else newSide = (d.left0 + d.dx + d.w / 2) < window.innerWidth / 2 ? 'left' : 'right';
-    const targetLeft = newSide === 'left' ? 14 : Math.max(14, window.innerWidth - d.w - 14);
-    const finalDx = targetLeft - d.left0;
-    box.classList.remove('dragging'); S.side = newSide; save();
-    const settle = () => { box.classList.remove('snapping'); box.style.transitionDuration = ''; box.style.transform = ''; box.classList.toggle('left', newSide === 'left'); updateIdleDim(); };
-    if (effRM() || Math.abs(finalDx - d.dx) < 1) { settle(); return; }
-    const snapMs = Math.round(clamp(300 - Math.abs(vx) * 55, 175, 300));
-    box.classList.add('snapping'); box.style.transitionDuration = snapMs + 'ms'; box.style.transform = `translate3d(${finalDx.toFixed(1)}px,0,0)`;
+    let newVSide = S.vside;
+    if (d.cornerMode) {
+      const midY = WIN_TOP + (window.innerHeight - WIN_TOP - WIN_BOT) / 2;
+      if (Math.abs(vy) >= 0.48 && Math.abs(d.dy) >= 28 && Math.abs(vy) >= Math.abs(vx) * 0.45) newVSide = vy < 0 ? 'top' : 'bottom';
+      else newVSide = (d.top0 + d.dy + d.h / 2) < midY ? 'top' : 'bottom';
+    }
+    const targetLeft = newSide === 'left' ? WIN_PAD : Math.max(WIN_PAD, window.innerWidth - d.w - WIN_PAD);
+    const targetTop = d.cornerMode ? (newVSide === 'top' ? WIN_TOP : Math.max(WIN_TOP, window.innerHeight - WIN_BOT - d.h)) : d.top0;
+    const finalDx = targetLeft - d.left0, finalDy = d.cornerMode ? targetTop - d.top0 : 0;
+    box.classList.remove('dragging'); S.side = newSide; if (d.cornerMode) S.vside = newVSide; save();
+    const settle = () => { box.classList.remove('snapping'); box.style.transitionDuration = ''; box.style.transform = ''; applyPanelGeom(); updateIdleDim(); };
+    if (effRM() || (Math.abs(finalDx - d.dx) < 1 && Math.abs(finalDy - d.dy) < 1)) { settle(); return; }
+    const speed = Math.hypot(vx, vy);
+    const snapMs = Math.round(clamp(300 - speed * 55, 175, 300));
+    box.classList.add('snapping'); box.style.transitionDuration = snapMs + 'ms'; box.style.transform = `translate3d(${finalDx.toFixed(1)}px,${finalDy.toFixed(1)}px,0)`;
     let done = false;
     const onEnd = () => { if (done) return; done = true; box.removeEventListener('transitionend', onEnd); settle(); };
     box.addEventListener('transitionend', onEnd); setTimeout(onEnd, snapMs + 60);
   };
   grip.addEventListener('pointerup', finishDrag); grip.addEventListener('pointercancel', finishDrag);
+}
+{
+  const rsz = $('resizeHandle');
+  let rz = null;
+  if (rsz) {
+    rsz.addEventListener('pointerdown', e => {
+      if (e.button) return; e.preventDefault(); e.stopPropagation(); rsz.setPointerCapture(e.pointerId);
+      const r = box.getBoundingClientRect(), avH = getAvailH();
+      const isLeft = S.side === 'left';
+      const isTop = isCompactCornerH(r.height, avH) && S.vside === 'top';
+      rz = { mx0: e.clientX, my0: e.clientY, w0: r.width, h0: r.height, isLeft, isTop };
+      box.classList.remove('snapping'); box.classList.add('resizing'); updateIdleDim();
+    });
+    rsz.addEventListener('pointermove', e => {
+      if (!rz) return;
+      const avW = getAvailW(), avH = getAvailH();
+      const dx = e.clientX - rz.mx0, dy = e.clientY - rz.my0;
+      const nw = Math.round(clamp(rz.w0 + (rz.isLeft ? dx : -dx), WIN_MIN_W, Math.min(WIN_MAX_W, avW)));
+      const nh = Math.round(clamp(rz.h0 + (rz.isTop ? dy : -dy), WIN_MIN_H, avH));
+      S.panelW = nw;
+      S.panelH = nh >= avH - 22 ? 0 : nh;
+      if (S.panelH && !rz.isTop) S.vside = 'bottom';
+      applyPanelGeom();
+      if (S.tab === 'e') eqDraw();
+      else if (S.tab === 'c') { full = null; cropW = cropCv.clientWidth; drawCrop(); }
+    });
+    const endResize = () => {
+      if (!rz) return;
+      rz = null;
+      box.classList.remove('resizing');
+      save();
+      applyPanelGeom();
+      updateIdleDim();
+      if (S.tab === 'e') eqDraw();
+      else if (S.tab === 'c') { full = null; cropW = cropCv.clientWidth; drawCrop(); }
+    };
+    rsz.addEventListener('pointerup', endResize); rsz.addEventListener('pointercancel', endResize);
+    rsz.addEventListener('dblclick', e => {
+      e.preventDefault();
+      S.panelW = 0; S.panelH = 0; S.vside = 'bottom';
+      save(); applyPanelGeom();
+      if (S.tab === 'e') eqDraw();
+      else if (S.tab === 'c') { full = null; cropW = cropCv.clientWidth; drawCrop(); }
+    });
+  }
 }
 
 /* ---------- Liens cliquables titre / artiste + défilement fluide GPU au survol ---------- */
@@ -139,7 +296,7 @@ for (const a of [$('title'), $('art')]) {
 }
 
 /* ---------- Timeline & Volume vertical dans le deck ---------- */
-let dSeekBusy = false, dVolDrag = false, dLastVol = 0.8, dLastCur = '', dLastDur = '', dLastSv = -1;
+let dSeekBusy = false, dVolDrag = false, dLastVol = 0.8, dLastVolPct = -1, dLastCur = '', dLastDur = '', dLastSv = -1;
 const dSeek = $('dSeek');
 function syncDeckTimeline() {
   const p = pos(), d = dur();
@@ -153,6 +310,8 @@ function syncDeckTimeline() {
 function syncDeckVol(v) {
   v = clamp(v == null ? getVol() : v, 0, 1);
   const pct = Math.round(v * 100);
+  if (pct === dLastVolPct) return;
+  dLastVolPct = pct;
   $('dVolFill').style.height = pct + '%';
   $('dVolKnob').style.bottom = pct + '%';
   $('dVolPop').setAttribute('aria-valuenow', pct);
@@ -290,8 +449,8 @@ function makeEditable(el, cfg, applyVal) {
 /* ---------- Préréglages Radio (intégrés + personnalisés nommés) ---------- */
 const R_BUILTINS = {
   'Radio FM': Object.assign({}, DEF, { speed: 3.8, bass: 1.8, treble: 1.0, comp: 80, reverb: 0, voice: 86, deep: true, lowmid: -0.4, mid: 0.3, presence: 0.0, air: 6.0, reverbSize: 0, muffle: 0, deess: 45, agc: 55, width: 100, ceiling: -1.0 }),
-  'Slowed + Reverb': Object.assign({}, DEF, { speed: -11.0, bass: 2.4, treble: -0.5, comp: 60, reverb: 20, voice: 70, deep: true, lowmid: -0.4, mid: 0.3, presence: 0.0, air: 0.0, reverbSize: 82, muffle: 0, deess: 45, agc: 55, width: 100, ceiling: -1.0 }),
-  'Nightcore': Object.assign({}, DEF, { speed: 12.0, bass: 0.0, treble: 0.0, comp: 0, reverb: 20, voice: 0, deep: false, lowmid: 0.0, mid: 0.0, presence: 0.0, air: 0.0, reverbSize: 45, muffle: 0, deess: 0, agc: 0, width: 100, ceiling: 0.0 }),
+  'Slowed + Reverb': Object.assign({}, DEF, { speed: -11.0, bass: 2.4, treble: -0.5, comp: 60, reverb: 12, voice: 70, deep: true, lowmid: -0.4, mid: 0.3, presence: 0.0, air: 0.0, reverbSize: 82, muffle: 0, deess: 45, agc: 55, width: 100, ceiling: -1.0 }),
+  'Nightcore': Object.assign({}, DEF, { speed: 12.0, bass: 0.0, treble: 0.0, comp: 0, reverb: 12, voice: 0, deep: false, lowmid: 0.0, mid: 0.0, presence: 0.0, air: 0.0, reverbSize: 45, muffle: 0, deess: 0, agc: 0, width: 100, ceiling: 0.0 }),
   'Party Bathroom': Object.assign({}, DEF, { speed: -11.0, bass: 6.0, treble: -6.0, comp: 0, reverb: 55, voice: 0, deep: false, lowmid: 0.0, mid: 0.0, presence: 0.0, air: 0.0, reverbSize: 100, muffle: 68, deess: 100, agc: 100, width: 100, ceiling: -6.0 }),
   'Studio Clean': Object.assign({}, DEF, { speed: 0.0, bass: 0.8, treble: 0.6, comp: 45, reverb: 8, voice: 65, deep: false, lowmid: -0.4, mid: 0.3, presence: 0.0, air: 0.0, reverbSize: 35, muffle: 0, deess: 45, agc: 55, width: 100, ceiling: -1.0 }),
   'Club Bass': Object.assign({}, DEF, { speed: 2.0, bass: 4.5, treble: 1.5, comp: 88, reverb: 18, voice: 75, deep: true, lowmid: -0.4, mid: 0.3, presence: 0.0, air: 0.0, reverbSize: 55, muffle: 0, deess: 45, agc: 55, width: 100, ceiling: -1.0 }),
@@ -420,9 +579,23 @@ KNOBS.forEach(c => $('knobs').appendChild(buildKnob(c)));
 
 const sliderEls = {};
 function paint(inp, bi, zero) {
-  const mn = +inp.min, mx = +inp.max, v = +inp.value, p = (v - mn) / (mx - mn) * 100;
-  if (bi) { const z = ((zero != null ? zero : 0) - mn) / (mx - mn) * 100; inp.style.setProperty('--p0', Math.min(z, p) + '%'); inp.style.setProperty('--p1', Math.max(z, p) + '%'); }
-  else { inp.style.setProperty('--p0', '0%'); inp.style.setProperty('--p1', p + '%'); }
+  const mn = +inp.min, mx = +inp.max, v = +inp.value, f = mx > mn ? clamp((v - mn) / (mx - mn), 0, 1) : 0, p = f * 100;
+  if (bi) {
+    const zf = mx > mn ? clamp(((zero != null ? zero : 0) - mn) / (mx - mn), 0, 1) : 0.5, z = zf * 100;
+    const f0 = Math.min(zf, f), f1 = Math.max(zf, f);
+    inp.style.setProperty('--p0', Math.min(z, p) + '%');
+    inp.style.setProperty('--p1', Math.max(z, p) + '%');
+    inp.style.setProperty('--lg-s0', `calc(var(--lg-r,11px) + (100% - var(--lg-w,22px)) * ${f0})`);
+    inp.style.setProperty('--lg-s1', `calc(var(--lg-r,11px) + (100% - var(--lg-w,22px)) * ${f1})`);
+    inp.style.setProperty('--lg-end', Math.abs(f - zf) > 0.002 ? `calc(var(--lg-r,11px) + (100% - var(--lg-w,22px)) * ${f})` : '-10px');
+  } else {
+    inp.style.setProperty('--p0', '0%');
+    inp.style.setProperty('--p1', p + '%');
+    inp.style.setProperty('--lg-s0', '0px');
+    const c = f > 0.001 ? `calc(var(--lg-r,11px) + (100% - var(--lg-w,22px)) * ${f})` : '0px';
+    inp.style.setProperty('--lg-s1', c);
+    inp.style.setProperty('--lg-end', f > 0.001 ? c : '-10px');
+  }
 }
 function bindSlider(inp, cfg, valEl) {
   inp.min = cfg.min; inp.max = cfg.max; inp.step = cfg.step;
@@ -666,27 +839,56 @@ function applyLang() {
   if ($('eqName')) $('eqName').placeholder = tr('presetPh');
   if (!A.id) { $('titleIn').textContent = tr('noTrack'); $('art').textContent = tr('startHint'); }
   $('tagTxt').textContent = A.playing ? tr('playing') : A.id ? tr('paused') : tr('stopped');
-  if (lyTrOn && lyTrLang !== S.lang) runLyricsTranslate(true);
-  rPreUI(); eqUI(); jobPaint(); renderSide(false); paintPage();
+  if (lyMode === 'tr' && lyTrLang !== S.lang) runLyricsTranslate(true);
+  else if (lyMode === 'ph' && lyTrLang !== S.lang) runLyricsPhonetic(true);
+  rPreUI(); eqUI(); jobPaint(); renderSide(false); paintPage(); uiRepeat();
+  if (amWrap) {
+    amWrap.dir = rtl ? 'rtl' : 'ltr'; amWrap.classList.toggle('rtl', rtl);
+    const fl = amWrap.querySelector('#amFollow'); if (fl) fl.textContent = tr('follow');
+    const st = amWrap.querySelector('#amShufTxt'); if (st) st.textContent = tr('shuffle');
+    const tt = amWrap.querySelector('#amTrTxt'); if (tt) tt.textContent = tr('translate');
+    const pt = amWrap.querySelector('#amPhTxt'); if (pt) pt.textContent = tr('phonetic');
+  }
+  requestAnimationFrame(() => syncAllLgInd(false));
 }
 
 /* ---------- transport & paramètres ---------- */
+function uiRepeat(r) {
+  const m = (r != null ? r : getRepeat());
+  const mode = m === 'one' || m === 'all' ? m : 'none';
+  const lbl = tr(mode === 'one' ? 'repOne' : mode === 'all' ? 'repAll' : 'repOff');
+  const html = mode === 'one' ? REP_ONE_ICO : REP_ICO;
+  for (const [bid, iid] of [['repBtn', 'repIco'], ['amRep', 'amRepIco']]) {
+    const b = bid === 'amRep' ? (amWrap && amWrap.querySelector('#' + bid)) : $(bid);
+    const ic = iid === 'amRepIco' ? (amWrap && amWrap.querySelector('#' + iid)) : $(iid);
+    if (!b || !ic) continue;
+    b.dataset.rep = mode;
+    b.classList.toggle('on', mode !== 'none');
+    b.setAttribute('aria-pressed', mode !== 'none' ? 'true' : 'false');
+    b.title = lbl; b.setAttribute('aria-label', lbl);
+    ic.innerHTML = html;
+  }
+  if (amWrap) { const rt = amWrap.querySelector('#amRepTxt'); if (rt) rt.textContent = lbl; }
+}
 function uiPlay() {
   box.classList.toggle('playing', !!A.playing);
   $('playIco').innerHTML = A.playing ? PAUSE : PLAY;
   $('tagTxt').textContent = A.playing ? tr('playing') : A.id ? tr('paused') : tr('stopped');
   const cp = $('qList').querySelector('.row.cur .cplay');
   if (cp) cp.innerHTML = `<svg viewBox="0 0 24 24">${A.playing ? PAUSE : PLAY}</svg>`;
+  if (amOpen) syncAmPlay();
   plRec(); kick();
   if (ultraOn && CF.onUltraState) CF.onUltraState();
 }
 $('playBtn').addEventListener('click', () => (A.playing ? pause() : play())); $('prevBtn').addEventListener('click', prevTrack); $('nextBtn').addEventListener('click', nextTrack); $('closeBtn').addEventListener('click', () => togglePanel(false));
+if ($('repBtn')) $('repBtn').addEventListener('click', () => cycleRepeat());
 $('mOrig').addEventListener('click', () => setMode('original')); $('mRadio').addEventListener('click', () => setMode('radio')); $('radioOnBtn').addEventListener('click', () => setMode('radio'));
 function uiMode() {
   const r = S.mode === 'radio';
   $('mRadio').classList.toggle('on', r); $('mOrig').classList.toggle('on', !r);
   $('mRadio').setAttribute('aria-checked', r); $('mOrig').setAttribute('aria-checked', !r);
   $('radioOffBar').hidden = r; $('radioBody').classList.toggle('off-radio', !r);
+  syncLgInd($('deckMd'), true);
   syncMeters();
   paintPage();
 }
@@ -699,6 +901,7 @@ function syncPrefsUI() {
   box.classList.toggle('rm', rm);
   $('vinyl').classList.toggle('no-scratch', !!S.noScratch);
   $('langSel').value = S.lang;
+  if ($('themeSel')) $('themeSel').value = S.theme || 'auto';
   $('setRM').setAttribute('aria-checked', rm);
   $('rmGroup').classList.toggle('locked', rm);
   $('setNoSpin').setAttribute('aria-checked', rm ? true : !!S.noSpin);
@@ -740,6 +943,11 @@ function openSettings(v) {
 }
 $('settingsBtn').addEventListener('click', () => openSettings(!settingsOpen));
 $('setBack').addEventListener('click', () => openSettings(false));
+if ($('themeSel')) {
+  const applyThSel = v => { S.theme = CUSTOM_THEMES.includes(v) ? v : 'auto'; save(); syncTheme(true); };
+  $('themeSel').addEventListener('change', e => applyThSel(e.target.value));
+  bindWheelSelect($('themeSel'), applyThSel);
+}
 $('setRM').addEventListener('click', () => { S.reduceMotion = !S.reduceMotion; save(); syncPrefsUI(); });
 $('setNoSpin').addEventListener('click', () => { if (S.reduceMotion) return; S.noSpin = !S.noSpin; save(); syncPrefsUI(); });
 $('setSmoothLy').addEventListener('click', () => { if (S.reduceMotion) return; S.smoothLyrics = !S.smoothLyrics; save(); syncPrefsUI(); });
@@ -792,64 +1000,97 @@ function setTab(t) {
   if (t !== 'l' && lyFull) setLyFull(false);
   if (settingsOpen) openSettings(false);
   for (const b of all('.tabs button')) { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); $('v-' + b.dataset.t).hidden = !on; }
+  syncLgInd($('tabBar'), true);
   syncMeters();
   if (t === 'f') { renderSide(true); jobPaint(); } else if (t === 'l') needLyrics(); else if (t === 'e') eqDraw(); else if (t === 'c') { full = null; cropW = cropCv.clientWidth; cropUI(); loadWave(); } kick();
 }
 for (const b of all('.tabs button')) b.addEventListener('click', () => setTab(b.dataset.t));
 if ($('lyExp')) $('lyExp').addEventListener('click', () => setLyFull(!lyFull));
+if ($('lyFsBtn')) $('lyFsBtn').addEventListener('click', () => openAmFs());
 
-/* ---------- paroles multi-sources ---------- */
-const DB = { p: null, open() { return this.p || (this.p = new Promise((ok, ko) => { const r = indexedDB.open('cloudfm', 1); r.onupgradeneeded = () => r.result.createObjectStore('paroles'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); })); },
-  async run(m, f) { const d = await this.open(); return new Promise((ok, ko) => { const r = f(d.transaction('paroles', m).objectStore('paroles')); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); } };
-const saveTrack = t => { DB.run('readwrite', s => s.put({ lyr: t.lyr, off: t.off }, t.id)).catch(e => console.warn('[cloudFM] paroles', e)); };
+/* ---------- paroles multi-sources (synchronisées avec popup & PiP) ---------- */
+const saveTrack = t => {
+  CF.bumpLyr(t.id, t.off || 0);
+  DB.run('readwrite', s => s.put({ lyr: t.lyr, off: t.off }, t.id)).catch(e => console.warn('[cloudFM] paroles', e));
+};
 async function needLyrics() {
-  const t = trs.get(A.id); if (!t) { L.id = null; lyMsg(tr('tLyrics'), tr('lyEmpty')); return; } if (L.id === t.id) { lySize(); lyTick(true); return; }
-  if (!t.lyr) { try { const r = await DB.run('readonly', s => s.get(t.id)); if (r) { t.lyr = r.lyr; t.off = r.off || 0; } } catch (e) {} if (A.id !== t.id || S.tab !== 'l') return; } lyLoad(t);
+  const t = trs.get(A.id); if (!t) { L.id = null; lyMsg(tr('tLyrics'), tr('lyEmpty')); if (amOpen) syncAmLyrics(true); return; } if (L.id === t.id) { lySize(); lyTick(true); if (amOpen) syncAmLyrics(true); return; }
+  if (!t.lyr) { try { const r = await DB.run('readonly', s => s.get(t.id)); if (r) { t.lyr = r.lyr; t.off = r.off || 0; CF.bumpLyr(t.id, t.off); } } catch (e) {} if (A.id !== t.id || (S.tab !== 'l' && !amOpen)) return; } lyLoad(t);
 }
 @@LYRICS_JS@@
-/* ---------- Traduction des paroles dans la langue de l'application ---------- */
-let lyTrOn = false, lyTrLang = '', lyTrId = null, lyTrOrig = null, lyTrBusy = false;
+/* ---------- Traduction & Phonétique des paroles dans la langue sélectionnée ---------- */
+let lyMode = '', lyTrLang = '', lyTrId = null, lyTrOrig = null, lyTrBusy = false;
+CF.getLyricsSnapshot = id => {
+  const t = trs.get(id);
+  if (!t || !t.lyr) return null;
+  const snap = { lyr: t.lyr, off: +t.off || 0 };
+  if (lyMode && lyTrId === id && L.id === id && L.els && L.els.length) {
+    snap.trLines = L.els.map(e => e.textContent);
+    snap.trLang = lyTrLang;
+  }
+  return snap;
+};
+function syncLyModeBtns() {
+  const bt = $('lyTrans'), bp = $('lyPhon');
+  if (bt) { bt.classList.toggle('on', lyMode === 'tr'); bt.setAttribute('aria-pressed', lyMode === 'tr' ? 'true' : 'false'); }
+  if (bp) { bp.classList.toggle('on', lyMode === 'ph'); bp.setAttribute('aria-pressed', lyMode === 'ph' ? 'true' : 'false'); }
+  syncAmModeBtns();
+}
 function resetLyTransUI() {
-  lyTrOn = false; lyTrLang = ''; lyTrId = null; lyTrOrig = null; lyTrBusy = false;
-  const b = $('lyTrans');
-  if (b) { b.classList.remove('on', 'busy'); b.setAttribute('aria-pressed', 'false'); }
+  lyMode = ''; lyTrLang = ''; lyTrId = null; lyTrOrig = null; lyTrBusy = false;
+  for (const id of ['lyTrans', 'lyPhon']) {
+    const b = $(id);
+    if (b) { b.classList.remove('on', 'busy'); b.setAttribute('aria-pressed', 'false'); }
+  }
+  syncAmModeBtns();
 }
 {
   const origLyShow = lyShow;
-  lyShow = function () { resetLyTransUI(); return origLyShow.apply(this, arguments); };
+  lyShow = function () { resetLyTransUI(); const r = origLyShow.apply(this, arguments); if (amOpen) syncAmLyrics(true); return r; };
   const origLyClear = lyClear;
-  lyClear = function () { resetLyTransUI(); return origLyClear.apply(this, arguments); };
+  lyClear = function () { resetLyTransUI(); const r = origLyClear.apply(this, arguments); if (amOpen) syncAmLyrics(true); return r; };
 }
-async function runLyricsTranslate(forceRetranslate) {
-  const b = $('lyTrans');
+async function runLyricsTransform(mode, force) {
+  const b = $(mode === 'ph' ? 'lyPhon' : 'lyTrans');
   if (!b || lyTrBusy || !L.id || !L.els || !L.els.length) return;
-  if (!forceRetranslate && lyTrOn && lyTrId === L.id && lyTrLang === S.lang && lyTrOrig) {
+  if (!force && lyMode === mode && lyTrId === L.id && lyTrLang === S.lang && lyTrOrig) {
     for (let i = 0; i < L.els.length; i++) if (lyTrOrig[i] != null) L.els[i].textContent = lyTrOrig[i];
     resetLyTransUI();
+    CF.bumpLyr(L.id);
     lySize(); lyTick(true);
+    if (amOpen) syncAmLyrics(true);
     return;
   }
   const origLines = (lyTrId === L.id && lyTrOrig) ? lyTrOrig : L.els.map(e => e.textContent);
   const id = L.id, target = S.lang;
   lyTrOrig = origLines; lyTrId = id; lyTrBusy = true;
-  b.classList.add('busy');
+  b.classList.add('busy'); syncAmModeBtns();
   try {
-    const res = await translateLyricsLines(origLines, target);
+    const res = mode === 'ph'
+      ? await phoneticizeLyricsLines(origLines, target, romanizeLyricsLines)
+      : await translateLyricsLines(origLines, target);
     if (L.id !== id) return;
     if (res && res.length) {
       for (let i = 0; i < L.els.length && i < res.length; i++) {
         if (res[i] != null && res[i] !== '') L.els[i].textContent = res[i];
       }
-      lyTrOn = true; lyTrLang = target;
-      b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
+      lyMode = mode; lyTrLang = target;
+      syncLyModeBtns();
+      CF.bumpLyr(id);
       lySize(); lyTick(true);
+      if (amOpen) syncAmLyrics(true);
+    } else {
+      toast(tr('lyRetry'));
     }
   } finally {
     lyTrBusy = false;
-    b.classList.remove('busy');
+    b.classList.remove('busy'); syncAmModeBtns();
   }
 }
+const runLyricsTranslate = force => runLyricsTransform('tr', force);
+const runLyricsPhonetic = force => runLyricsTransform('ph', force);
 if ($('lyTrans')) $('lyTrans').addEventListener('click', () => runLyricsTranslate(false));
+if ($('lyPhon')) $('lyPhon').addEventListener('click', () => runLyricsPhonetic(false));
 @@CROP_JS@@
 async function loadWave() { const t = trs.get(A.id); if (!t || t.peaks || !t.wave || t.wl) return; t.wl = true; try { const j = await (await fetch(t.wave)).json(); t.peaks = j.samples.map(x => x / (j.height || 140)); full = null; if (S.tab === 'c') drawCrop(); } catch (e) { t.wl = false; } }
 function calcPeaks(n) { const t = trs.get(A.id), p = t && t.peaks, o = new Float32Array(n).fill(0.12); if (p) for (let i = 0; i < n; i++) { let m = 0; for (let k = Math.floor(i / n * p.length); k < Math.ceil((i + 1) / n * p.length); k++) m = Math.max(m, p[k]); o[i] = Math.max(0.07, Math.pow(m, 1.6)); } return o; }
@@ -909,11 +1150,11 @@ async function dbPutAll(map) {
 function applyAllStateRefresh() {
   Object.values(knobEls).forEach(f => f());
   Object.values(sliderEls).forEach(f => f());
-  uiDeep(); uiMode(); rPreUI(); eqUI(); syncPrefsUI(); applyLang();
+  uiDeep(); uiMode(); rPreUI(); eqUI(); syncPrefsUI(); applyLang(); syncTheme(true);
   onParam('speed'); onParam('all'); eqSync();
   cropLoad();
   if (S.tab === 'l') { L.id = null; needLyrics(); }
-  box.classList.toggle('left', S.side === 'left');
+  applyPanelGeom();
   paintPage();
 }
 {
@@ -939,6 +1180,7 @@ function applyAllStateRefresh() {
     for (const k of Object.keys(CUTS)) delete CUTS[k];
     E.on = false; E.name = 'Plat'; E.g = EQ_F.map(() => 0); E.pre = 0; E.mine = []; E.w = 1; E.n = 10; E.st = 1; E.rg = 10;
     for (const t of trs.values()) { t.lyr = null; t.off = 0; }
+    CF.bumpLyr(null);
     bpmCache.clear(); curBpm = 0; A.a = 0; A.b = A.len; L.id = null;
     applyAllStateRefresh();
     toast(tr('cacheCleared'));
@@ -1024,6 +1266,7 @@ $('impFile').addEventListener('change', async () => {
     if (d.lyrics && typeof d.lyrics === 'object') {
       await dbPutAll(d.lyrics);
       for (const t of trs.values()) { t.lyr = null; t.off = 0; }
+      CF.bumpLyr(null);
       ok = true;
     }
     if (!ok) throw new Error('Empty');
@@ -1055,7 +1298,7 @@ function plRelease() {
   }
   A.plat = null;
 }
-const plSend = m => { if (A.plat) A.plat.port.postMessage(m); }, plRec = () => plSend({ t: 'rec', v: !ultraOn && !S.noScratch && S.open && A.playing && !(A.scr && A.scr.end) });
+const plSend = m => { if (A.plat) A.plat.port.postMessage(m); }, plRec = () => plSend({ t: 'rec', v: !document.hidden && !ultraOn && !amOpen && !S.noScratch && S.open && A.playing && !(A.scr && A.scr.end) });
 const liveTo = v => { const g = A.live.gain, t = A.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + (v ? 0.05 : 0.012)); };
 function endScr() { const s = A.scr; if (!s) return; A.scr = null; plSend({ t: 'off' }); liveTo(1); $('vinyl').classList.remove('grab'); setTimeout(() => { if (!A.scr) { plRec(); if (!A.playing && A.el && A.el.paused && A.ctx.state === 'running') A.ctx.suspend(); } }, 120); kick(); }
 function platMsg(m) {
@@ -1084,7 +1327,7 @@ function meters(on) {
   if (on && !c.tap) {
     const sp = A.ctx.createChannelSplitter(2);
     c.anL = A.ctx.createAnalyser(); c.anR = A.ctx.createAnalyser();
-    c.anL.fftSize = c.anR.fftSize = 2048;
+    c.anL.fftSize = c.anR.fftSize = 1024;
     link(sp, c.anL, 0); link(sp, c.anR, 1);
     c.tap = { sp, from: null };
   }
@@ -1093,27 +1336,39 @@ function meters(on) {
   if (on && c.tap.from !== A.eq) { link(A.eq, c.tap.sp); c.tap.from = A.eq; }
   else if (!on && c.tap.from) { disconnect0.call(c.tap.from, c.tap.sp); c.tap.from = null; }
 }
-const wantLvlNow = () => !document.hidden && S.open && !ultraOn && S.tab === 'r' && !settingsOpen && effLvl();
-const wantGRNow = () => !document.hidden && S.open && !ultraOn && S.tab === 'r' && !settingsOpen && effGR() && S.mode === 'radio';
+const wantLvlNow = () => !document.hidden && S.open && !ultraOn && !amOpen && S.tab === 'r' && !settingsOpen && effLvl();
+const wantGRNow = () => !document.hidden && S.open && !ultraOn && !amOpen && S.tab === 'r' && !settingsOpen && effGR() && S.mode === 'radio';
 function syncMeters() {
   meters(wantLvlNow());
   setGrMeter(wantGRNow());
 }
 let last = 0, drawT = 0, txtT = 0, ang = 0, vel = 0, raf = 0, tmr = 0, gap = 11, idle = false, spun = '', seen = 0; const spinEl = $('spin'), peakEl = $('peakTxt');
-function kick() { if (!S.open || ultraOn || document.hidden) return; if (tmr) { clearTimeout(tmr); tmr = 0; } if (!raf) raf = requestAnimationFrame(frame); }
+function kick() { if ((!S.open && !amOpen) || ultraOn || document.hidden) return; if (tmr) { clearTimeout(tmr); tmr = 0; } if (!raf) raf = requestAnimationFrame(frame); }
 document.addEventListener('visibilitychange', () => {
+  box.classList.toggle('doc-hidden', document.hidden);
+  if (amWrap) amWrap.classList.toggle('doc-hidden', document.hidden);
   if (document.hidden) {
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (tmr) { clearTimeout(tmr); tmr = 0; }
     idle = true;
-    syncMeters();
+    syncMeters(); plRec();
   } else {
-    syncMeters();
-    if (S.open && !ultraOn) { syncDeckTimeline(); kick(); }
+    syncMeters(); plRec();
+    if ((S.open || amOpen) && !ultraOn) { syncDeckTimeline(); if (amOpen) { syncAmTimes(); amTick(true); } kick(); }
   }
 });
 function frame(now) {
-  raf = 0; if (!S.open || ultraOn || document.hidden) { idle = true; return; } if (idle) { idle = false; last = now - 16; } if (now - last < 13 && !A.scr) { gap = 16.9; raf = requestAnimationFrame(frame); return; }
+  raf = 0; if ((!S.open && !amOpen) || ultraOn || document.hidden) { idle = true; return; }
+  if (amOpen) {
+    if (A.el && !A.el.seeking && !A.scr) seen = A.el.currentTime;
+    amTick(false);
+    if (now - txtT > 110) { txtT = now; syncAmTimes(); }
+    idle = !A.playing;
+    if (idle) return;
+    tmr = setTimeout(() => { tmr = 0; if (!document.hidden && amOpen) raf = requestAnimationFrame(frame); }, 65);
+    return;
+  }
+  if (idle) { idle = false; last = now - 16; } if (now - last < 13 && !A.scr) { gap = 16.9; raf = requestAnimationFrame(frame); return; }
   const dt = clamp((now - last) / 1000, 0, 0.1); last = now; if (A.el && !A.el.seeking && !A.scr) seen = A.el.currentTime; if (S.tab === 'l' && !settingsOpen) lyTick();
   const wantLvl = S.tab === 'r' && !settingsOpen && effLvl();
   const wantGR = S.tab === 'r' && !settingsOpen && effGR();
@@ -1131,15 +1386,349 @@ function frame(now) {
     }
   }
   if (A.scr) { raf = requestAnimationFrame(frame); return; }
-  const needLoop = A.playing && (effSpin() || S.tab === 'l' || S.tab === 'c' || wantLvl || wantGR);
+  const needLoop = A.playing && (effSpin() || S.tab === 'l' || S.tab === 'c' || wantLvl || wantGR || S.open);
   const metersSettling = wantLvl && (lvl.peakTxt > -90 || lvl.hold[0] > -48 || lvl.hold[1] > -48);
   idle = !needLoop && !vel && !metersSettling;
   if (idle) return;
-  tmr = setTimeout(() => { tmr = 0; if (!document.hidden) raf = requestAnimationFrame(frame); }, Math.max(0, (document.hasFocus() ? gap : 26) - (performance.now() - now)));
+  const fastLoop = effSpin() || wantLvl || wantGR || (S.tab === 'c' && !settingsOpen);
+  const stepMs = fastLoop ? (document.hasFocus() ? gap : 33) : (S.tab === 'l' && !settingsOpen ? 65 : 250);
+  tmr = setTimeout(() => { tmr = 0; if (!document.hidden) raf = requestAnimationFrame(frame); }, Math.max(0, stepMs - (performance.now() - now)));
+}
+
+/* ---------- Paroles Plein Écran (style Apple Music, montage paresseux zéro coût fermé) ---------- */
+let amEls = [], amAct = -1, amFollow = true, amAnim = null, amProg = 0, amSeekBusy = false, amVolDrag = false;
+let amLastCur = '', amLastRem = '', amLastSv = -1, amLastVol = -1, amArtUrl = '';
+const AM_PLAY = '<path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l11.2-6.8a1 1 0 0 0 0-1.8L9.6 4.3A1 1 0 0 0 8 5.2Z"/>';
+const AM_PAUSE = '<rect x="6.5" y="4.8" width="4.2" height="14.4" rx="1.4"/><rect x="13.3" y="4.8" width="4.2" height="14.4" rx="1.4"/>';
+const AM_PREV = '<path d="M12.2 12 20.5 6.8v10.4L12.2 12ZM3.5 12 11.8 6.8v10.4L3.5 12Z" fill="currentColor" stroke="none"/>';
+const AM_NEXT = '<path d="M11.8 12 3.5 6.8v10.4L11.8 12ZM20.5 12 12.2 6.8v10.4L20.5 12Z" fill="currentColor" stroke="none"/>';
+const AM_MIC = '<g transform="rotate(45 12 12)" fill="currentColor" stroke="none"><path d="M7.3 7a4.7 4.7 0 0 1 9.4 0Z"/><path d="M7.45 8.4h9.1a4.7 4.7 0 0 1-9.1 0Z"/><path d="M9.6 13.1h4.8l-1.15 9.1h-2.5Z"/></g>';
+const AM_TR = '<path d="M4 5.5h11M9.5 3.5v2M6.5 5.5c.4 3.4 2.3 6.2 5.5 8M12.5 5.5c-.8 3.2-3 6-6.5 7.8"/><path d="M13.5 19.5 17 11l3.5 8.5M14.7 16.8h4.6"/>';
+function setAmBg(artUrl) {
+  if (!amWrap) return;
+  const smallUrl = artUrl ? artUrl.replace(/-t\d+x\d+(\.\w+)/, '-t200x200$1') : '';
+  for (const id of ['amBg1', 'amBg2', 'amBg3', 'amBg4', 'amBg5']) {
+    const im = amWrap.querySelector('#' + id);
+    if (!im) continue;
+    if (smallUrl) { im.src = smallUrl; im.classList.add('on'); }
+    else { im.removeAttribute('src'); im.classList.remove('on'); }
+  }
+}
+function syncAmModeBtns() {
+  if (!amWrap) return;
+  const bt = amWrap.querySelector('#amTr'), bp = amWrap.querySelector('#amPh'), bm = amWrap.querySelector('#amMic');
+  if (bt) { bt.classList.toggle('on', lyMode === 'tr'); bt.classList.toggle('busy', lyTrBusy && lyMode !== 'ph'); }
+  if (bp) { bp.classList.toggle('on', lyMode === 'ph'); bp.classList.toggle('busy', lyTrBusy && lyMode !== 'tr'); }
+  if (bm) bm.classList.toggle('on', !!lyMode || amWrap.querySelector('#amMicW').classList.contains('open'));
+}
+function syncAmPlay() {
+  if (!amWrap) return;
+  amWrap.classList.toggle('playing', !!A.playing);
+  const ic = amWrap.querySelector('#amPlayIco');
+  if (ic) ic.innerHTML = A.playing ? AM_PAUSE : AM_PLAY;
+}
+function syncAmVol(v) {
+  if (!amWrap) return;
+  v = clamp(v == null ? getVol() : v, 0, 1);
+  const pct = Math.round(v * 100);
+  if (pct === amLastVol) return;
+  amLastVol = pct;
+  const fl = amWrap.querySelector('#amVFill'), kn = amWrap.querySelector('#amVKnob');
+  if (fl) fl.style.height = pct + '%';
+  if (kn) kn.style.bottom = pct + '%';
+  const ic = amWrap.querySelector('#amVolIco');
+  if (ic) ic.innerHTML = v <= 0.001 ? VOL_OFF : v < 0.5 ? VOL_LO : VOL_ON;
+}
+function syncAmTimes() {
+  if (!amWrap || amSeekBusy) return;
+  const p = pos(), d = dur();
+  const cStr = fmtT(p), rStr = d > 0 ? '-' + fmtT(Math.max(0, d - p)) : '-0:00';
+  const sv = d > 0 ? Math.round(clamp(p / d, 0, 1) * 1000) : 0;
+  if (cStr !== amLastCur) { amLastCur = cStr; amWrap.querySelector('#amCur').textContent = cStr; }
+  if (rStr !== amLastRem) { amLastRem = rStr; amWrap.querySelector('#amRem').textContent = rStr; }
+  if (sv !== amLastSv) { amLastSv = sv; const rng = amWrap.querySelector('#amSeek'); rng.value = sv; paint(rng, false); }
+}
+function amSetFollow(v) {
+  amFollow = !!v;
+  if (!amWrap) return;
+  const b = amWrap.querySelector('#amFollow');
+  if (b) b.classList.toggle('show', !amFollow && L.synced && amEls.length > 0);
+}
+function amY() {
+  if (!amAnim || !amWrap) return 0;
+  return new DOMMatrixReadOnly(getComputedStyle(amWrap.querySelector('#amLyIn')).transform).m42;
+}
+function amScroll(i, ms) {
+  if (!amWrap) return;
+  const bx = amWrap.querySelector('#amLyBox'), inn = amWrap.querySelector('#amLyIn');
+  const e = amEls[i], from = bx.scrollTop - amY();
+  if (amAnim) { amAnim.cancel(); amAnim = null; }
+  bx.scrollTop = e ? Math.max(0, Math.round(e.offsetTop + e.offsetHeight / 2 - bx.clientHeight * 0.40)) : 0;
+  amProg = bx.scrollTop;
+  const d = Math.round(amProg - from);
+  if (!ms || !effSmoothLy() || Math.abs(d) < 0.5 || document.hidden) return;
+  const a = amAnim = inn.animate([{ transform: `translate3d(0,${d}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: ms, easing: 'cubic-bezier(.28,.55,.15,1)' });
+  a.onfinish = () => { if (amAnim === a) amAnim = null; };
+}
+function amTick(jump) {
+  if (!amOpen || !amWrap || !L.synced || !amEls.length) return;
+  const tr_ = lyTr();
+  const lat = A.playing && A.ctx ? A.ctx.outputLatency || 0 : 0;
+  const t = pos() - lat * A.rate + 0.12;
+  let lo = 0, hi = L.lines.length - 1, i = -1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    const mt = tr_ ? lineT(m, tr_) : L.lines[m].t;
+    if (mt <= t) { i = m; lo = m + 1; } else hi = m - 1;
+  }
+  if (i === amAct && !jump) return;
+  const prev = amAct; amAct = i;
+  const fromK = jump || prev < 0 ? 0 : Math.max(0, Math.min(prev, i));
+  const toK = jump || prev < 0 ? amEls.length - 1 : Math.min(amEls.length - 1, Math.max(prev, i));
+  for (let k = fromK; k <= toK; k++) {
+    amEls[k].classList.toggle('past', k < i);
+    amEls[k].classList.toggle('on', k === i);
+  }
+  if (!amFollow) return;
+  const nx = i + 1 < L.lines.length && i >= 0 && tr_ ? (lineT(i + 1, tr_) - lineT(i, tr_)) / A.rate * 1000 : 9999;
+  amScroll(Math.max(i, 0), jump ? 0 : clamp(nx * 0.85, 320, 740));
+}
+function syncAmLyrics(jump) {
+  if (!amWrap) return;
+  const bx = amWrap.querySelector('#amLyBox'), inn = amWrap.querySelector('#amLyIn');
+  if (amAnim) { amAnim.cancel(); amAnim = null; }
+  amEls = []; amAct = -1; inn.textContent = '';
+  const hasLines = L.els && L.els.length > 0;
+  const sy = !!(L.synced && hasLines);
+  inn.className = 'am-lyin ' + (sy ? 'sy' : 'plain');
+  if (!hasLines) {
+    const busy = !$('lySk').hidden;
+    inn.style.paddingTop = inn.style.paddingBottom = '0';
+    const d = h('div', 'am-empty', busy ? tr('loading') : (A.id ? tr('lyNotFound') : tr('lyEmpty')));
+    inn.append(d);
+    amSetFollow(true);
+    return;
+  }
+  const H = bx.clientHeight || Math.round(window.innerHeight * 0.76);
+  inn.style.paddingTop = Math.round(sy ? H * 0.36 : 36) + 'px';
+  inn.style.paddingBottom = Math.round(sy ? H * 0.46 : 64) + 'px';
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < L.els.length; i++) {
+    const txt_ = L.els[i].textContent;
+    const e = h(sy ? 'button' : 'div', 'am-ln', txt_ || (sy ? '♪' : '\u00a0'));
+    if (sy) {
+      e.type = 'button';
+      e.addEventListener('click', () => {
+        const tr_ = lyTr();
+        if (tr_) seek(Math.max(A.a, lineT(i, tr_)));
+        amSetFollow(true);
+        amTick(false);
+      });
+    }
+    frag.append(e);
+    amEls.push(e);
+  }
+  inn.append(frag);
+  amSetFollow(true);
+  if (sy) amTick(!!jump);
+  else bx.scrollTop = 0;
+}
+function syncAmTrack() {
+  if (!amWrap) return;
+  const s = snd(), t = s && trOf(s);
+  const titleTxt = t ? t.show : ($('titleIn') ? $('titleIn').textContent : tr('noTrack'));
+  const artTxt = t ? t.by : ($('art') ? $('art').textContent : '');
+  amWrap.querySelector('#amTitle').textContent = titleTxt;
+  amWrap.querySelector('#amArt').textContent = artTxt;
+  const artU = t ? img(t, 500) : ($('labImg') && $('labImg').getAttribute('href')) || '';
+  const artW = amWrap.querySelector('#amArtWrap'), artImg = amWrap.querySelector('#amArtImg');
+  if (artU !== amArtUrl) {
+    amArtUrl = artU;
+    if (artU) {
+      artW.classList.remove('no');
+      artImg.onload = () => artW.classList.remove('no');
+      artImg.onerror = () => artW.classList.add('no');
+      artImg.src = artU;
+    } else {
+      artImg.removeAttribute('src');
+      artW.classList.add('no');
+    }
+    setAmBg(artU);
+  }
+  syncAmPlay(); syncAmVol(); syncAmTimes(); uiRepeat(); syncAmModeBtns();
+}
+function mountAmFs() {
+  if (amWrap) return;
+  amWrap = h('div', 'am-fs' + (S.lang === 'ar' ? ' rtl' : ''));
+  amWrap.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+  amWrap.hidden = true;
+  amWrap.innerHTML = `
+    <div class="am-bg">
+      <img class="am-bg-img b1" id="amBg1" alt="" aria-hidden="true">
+      <img class="am-bg-img b2" id="amBg2" alt="" aria-hidden="true">
+      <img class="am-bg-img b3" id="amBg3" alt="" aria-hidden="true">
+      <img class="am-bg-img b4" id="amBg4" alt="" aria-hidden="true">
+      <img class="am-bg-img b5" id="amBg5" alt="" aria-hidden="true">
+    </div>
+    <div class="am-top-bar">
+      <button class="am-top-btn" id="amNat" type="button" aria-label="Fullscreen"><svg class="i" viewBox="0 0 24 24"><path d="M15 3.5h5.5V9M9 20.5H3.5V15M20.5 3.5 14 10M3.5 20.5 10 14"/></svg></button>
+      <button class="am-top-btn" id="amClose" type="button" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="am-grid">
+      <div class="am-left">
+        <div class="am-art-wrap no" id="amArtWrap">
+          <img id="amArtImg" alt="">
+          <div class="am-art-ph"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+        </div>
+        <div class="am-meta">
+          <div class="am-title" id="amTitle"></div>
+          <div class="am-art" id="amArt"></div>
+        </div>
+        <div class="am-prog">
+          <span class="am-tm l" id="amCur">0:00</span>
+          <div class="am-prog-in"><input type="range" id="amSeek" min="0" max="1000" step="1" value="0" aria-label="Timeline"></div>
+          <span class="am-tm r" id="amRem">-0:00</span>
+        </div>
+        <div class="am-bar">
+          <div class="am-bar-l">
+            <div class="am-pop-w" id="amVolW">
+              <button class="am-ib" id="amVolBtn" type="button" aria-label="Volume"><svg class="i" id="amVolIco" viewBox="0 0 24 24">${VOL_ON}</svg></button>
+              <div class="am-vpop" id="amVPop" role="slider" tabindex="0" aria-label="Volume">
+                <div class="am-vrail" id="amVRail"><div class="am-vfill" id="amVFill"></div><div class="am-vknob" id="amVKnob"></div></div>
+              </div>
+            </div>
+            <div class="am-pop-w" id="amMoreW">
+              <button class="am-ib" id="amMoreBtn" type="button" aria-label="More"><svg class="i" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></button>
+              <div class="am-mpop" id="amMPop">
+                <button class="am-mitem" id="amRep" type="button" data-rep="none"><svg class="i" id="amRepIco" viewBox="0 0 24 24">${REP_ICO}</svg><span id="amRepTxt">${tr('repOff')}</span></button>
+                <button class="am-mitem" id="amShuf" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3 6.5h3.2c1.6 0 3 .8 3.9 2.1l3.8 6.8c.9 1.3 2.3 2.1 3.9 2.1H21"/><path d="M3 17.5h3.2c1.6 0 3-.8 3.9-2.1M13.9 8.6c.9-1.3 2.3-2.1 3.9-2.1H21"/><path d="m18.3 3.8 2.7 2.7-2.7 2.7M18.3 14.8l2.7 2.7-2.7 2.7"/></svg><span id="amShufTxt">${tr('shuffle')}</span></button>
+              </div>
+            </div>
+          </div>
+          <div class="am-bar-c">
+            <button class="am-cbtn" id="amPrev" type="button" aria-label="Prev"><svg class="i" viewBox="0 0 24 24">${AM_PREV}</svg></button>
+            <button class="am-cbtn am-play" id="amPlay" type="button" aria-label="Play"><svg viewBox="0 0 24 24" id="amPlayIco">${AM_PLAY}</svg></button>
+            <button class="am-cbtn" id="amNext" type="button" aria-label="Next"><svg class="i" viewBox="0 0 24 24">${AM_NEXT}</svg></button>
+          </div>
+          <div class="am-bar-r">
+            <button class="am-lytog on" id="amLyTog" type="button" aria-label="Toggle lyrics"><svg class="i" viewBox="0 0 24 24">${AM_MIC}</svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="am-right">
+        <div class="am-lybox" id="amLyBox"><div class="am-lyin" id="amLyIn"></div></div>
+        <button class="am-follow" id="amFollow" type="button">${tr('follow')}</button>
+      </div>
+    </div>
+    <div class="am-mic-wrap" id="amMicW">
+      <div class="am-mic-tray">
+        <button class="am-tray-btn" id="amTr" type="button"><svg class="i" viewBox="0 0 24 24">${AM_TR}</svg><span id="amTrTxt">${tr('translate')}</span></button>
+        <button class="am-tray-btn" id="amPh" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 17.5V7a2.5 2.5 0 0 1 2.5-2.5h11A2.5 2.5 0 0 1 20 7v7a2.5 2.5 0 0 1-2.5 2.5H9l-5 3.5Z"/><path d="M8.5 10.5v1M12 8.2v5.4M15.5 9.5v3"/></svg><span id="amPhTxt">${tr('phonetic')}</span></button>
+      </div>
+      <button class="am-bot-btn" id="amMic" type="button" aria-label="Translate & Phonetic"><svg class="i" viewBox="0 0 24 24">${AM_TR}</svg></button>
+    </div>`;
+  root.insertBefore(amWrap, $('toast'));
+  const a$ = id => amWrap.querySelector('#' + id);
+  a$('amClose').addEventListener('click', closeAmFs);
+  a$('amNat').addEventListener('click', () => {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (host.requestFullscreen) host.requestFullscreen();
+    } catch (e) {}
+  });
+  a$('amPlay').addEventListener('click', () => (A.playing ? pause() : play()));
+  a$('amPrev').addEventListener('click', prevTrack);
+  a$('amNext').addEventListener('click', nextTrack);
+  a$('amRep').addEventListener('click', () => cycleRepeat());
+  a$('amShuf').addEventListener('click', () => { const s = source(); if (s) playShuffle(s); else if ($('shBig') && !$('shBig').disabled) $('shBig').click(); a$('amMoreW').classList.remove('open'); });
+  a$('amTr').addEventListener('click', () => runLyricsTranslate(false));
+  a$('amPh').addEventListener('click', () => runLyricsPhonetic(false));
+  a$('amMic').addEventListener('click', e => { e.stopPropagation(); a$('amMicW').classList.toggle('open'); syncAmModeBtns(); });
+  a$('amMoreBtn').addEventListener('click', e => { e.stopPropagation(); a$('amMoreW').classList.toggle('open'); });
+  amWrap.addEventListener('pointerdown', e => {
+    if (!a$('amMoreW').contains(e.target)) a$('amMoreW').classList.remove('open');
+    if (!a$('amMicW').contains(e.target)) { a$('amMicW').classList.remove('open'); syncAmModeBtns(); }
+  });
+  a$('amLyTog').addEventListener('click', () => {
+    const foc = amWrap.classList.toggle('focus-art');
+    a$('amLyTog').classList.toggle('on', !foc);
+    if (!foc && L.synced) requestAnimationFrame(() => amTick(true));
+  });
+  const amSeek = a$('amSeek');
+  amSeek.addEventListener('pointerdown', () => { amSeekBusy = true; });
+  amSeek.addEventListener('input', () => {
+    paint(amSeek, false);
+    const d = dur(), t = (+amSeek.value / 1000) * d;
+    a$('amCur').textContent = fmtT(t);
+    a$('amRem').textContent = d > 0 ? '-' + fmtT(Math.max(0, d - t)) : '-0:00';
+  });
+  const commitAmSeek = () => { if (!amSeekBusy) return; amSeekBusy = false; seek((+amSeek.value / 1000) * dur()); };
+  amSeek.addEventListener('change', commitAmSeek);
+  window.addEventListener('pointerup', commitAmSeek);
+  enableSliderWheel(amSeek, v => { amSeek.value = v; paint(amSeek, false); const t = (v / 1000) * dur(); seek(t); syncAmTimes(); }, e => (dur() > 0 ? clamp(Math.round(((e.shiftKey ? 2 : 5) / dur()) * 1000), 1, 100) : 15));
+  let amVolHov = false, amVolTmr = 0;
+  const openAmVol = () => { clearTimeout(amVolTmr); amVolTmr = 0; a$('amVolW').classList.add('open'); };
+  const closeAmVol = () => { clearTimeout(amVolTmr); amVolTmr = setTimeout(() => { amVolTmr = 0; if (!amVolHov && !amVolDrag) a$('amVolW').classList.remove('open'); }, 90); };
+  a$('amVolW').addEventListener('pointerenter', () => { amVolHov = true; openAmVol(); });
+  a$('amVolW').addEventListener('pointerleave', () => { amVolHov = false; closeAmVol(); });
+  a$('amVolBtn').addEventListener('click', () => { toggleMute(); syncAmVol(); syncDeckVol(); });
+  const setAmVolY = cy => {
+    const r = a$('amVRail').getBoundingClientRect();
+    if (!(r.height > 0)) return;
+    const v = Math.round(clamp(1 - (cy - r.top) / r.height, 0, 1) * 100) / 100;
+    syncAmVol(v); setVol(v); syncDeckVol(v);
+  };
+  a$('amVPop').addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); amVolDrag = true; openAmVol(); a$('amVPop').setPointerCapture(e.pointerId); setAmVolY(e.clientY); });
+  a$('amVPop').addEventListener('pointermove', e => { if (amVolDrag) setAmVolY(e.clientY); });
+  const stopAmVol = () => { if (!amVolDrag) return; amVolDrag = false; if (!amVolHov) closeAmVol(); };
+  a$('amVPop').addEventListener('pointerup', stopAmVol); a$('amVPop').addEventListener('pointercancel', stopAmVol);
+  a$('amVolW').addEventListener('wheel', e => {
+    e.preventDefault(); e.stopPropagation();
+    const nxt = clamp(getVol() + (e.deltaY < 0 ? 0.05 : -0.05), 0, 1);
+    syncAmVol(nxt); setVol(nxt); syncDeckVol(nxt);
+  }, { passive: false });
+  const amBox = a$('amLyBox');
+  const amDetach = () => {
+    if (!L.synced || !amFollow) return;
+    if (amAnim) { const y = amY(); amAnim.cancel(); amAnim = null; amBox.scrollTop -= y; }
+    amSetFollow(false);
+  };
+  amBox.addEventListener('wheel', e => { if (e.deltaY && !e.ctrlKey) amDetach(); }, { passive: true });
+  amBox.addEventListener('touchmove', amDetach, { passive: true });
+  amBox.addEventListener('scroll', () => { if (amFollow && L.synced && Math.abs(amBox.scrollTop - amProg) > 4) amDetach(); }, { passive: true });
+  a$('amFollow').addEventListener('click', () => { amSetFollow(true); amScroll(Math.max(0, amAct), 620); });
+}
+function openAmFs() {
+  mountAmFs();
+  amOpen = true;
+  amLastVol = -1; amLastSv = -1; amLastCur = ''; amLastRem = '';
+  amWrap.classList.toggle('side-left', S.side === 'left');
+  amWrap.classList.toggle('rm', effRM());
+  amWrap.classList.toggle('doc-hidden', document.hidden);
+  amWrap.hidden = false;
+  box.classList.add('am-open');
+  syncMeters(); plRec();
+  syncAmTrack();
+  if (A.id && L.id !== A.id) needLyrics();
+  else syncAmLyrics(true);
+  requestAnimationFrame(() => { if (amWrap && amOpen) amWrap.classList.add('open'); });
+  kick();
+}
+function closeAmFs() {
+  if (!amOpen) return;
+  amOpen = false;
+  try { if (document.fullscreenElement === host) document.exitFullscreen(); } catch (e) {}
+  box.classList.remove('am-open');
+  if (amWrap) {
+    amWrap.classList.remove('open');
+    setTimeout(() => { if (!amOpen && amWrap) amWrap.hidden = true; }, effRM() ? 0 : 240);
+  }
+  syncMeters(); plRec();
+  if (S.open && !ultraOn) { syncDeckTimeline(); if (S.tab === 'l') lyTick(true); kick(); }
 }
 
 /* ---------- Ultra Performance ---------- */
-let uWrap = null, uLyrId = null, uLyrData = null, uAct = -1, uSeekBusy = false;
+let uLyrId = null, uLyrData = null, uAct = -1, uSeekBusy = false;
 function mountUltra() {
   if (uWrap) return;
   uWrap = h('div', 'u-root' + (S.lang === 'ar' ? ' rtl' : ''));
@@ -1275,38 +1864,39 @@ function uiTrack() {
   }
   if (t && !A.len) A.len = A.b = t.dur;
   syncDeckTimeline(); syncDeckVol();
+  if (amOpen) syncAmTrack();
   if (ultraOn) { if (CF.onUltraState) CF.onUltraState(); return; }
-  cropLoad(); if (S.tab === 'c') loadWave(); if (S.tab === 'l' && S.open && !settingsOpen) needLyrics(); renderSoon(true); jobPaint(); kick();
+  cropLoad(); if (S.tab === 'c') loadWave(); if ((S.tab === 'l' && S.open && !settingsOpen) || amOpen) needLyrics(); renderSoon(true); jobPaint(); kick();
 }
 CF.onTrack = () => { if (A.scr) endScr(); plSend({ t: 'cut' }); shownN = 60; uiTrack(); };
-CF.onPlay = uiPlay; CF.onMode = () => { uiMode(); lyBounds(); renderBpm(); };
-CF.onSeek = () => { if (!A.scr && Math.abs(A.el.currentTime - seen) > 0.5) plSend({ t: 'cut' }); syncDeckTimeline(); kick(); if (S.tab === 'l') lyTick(); if (ultraOn && CF.onUltraTick) CF.onUltraTick(); };
-CF.onTime = () => { if (S.open && !ultraOn) syncDeckTimeline(); };
-CF.onVol = v => { if (!dVolDrag) syncDeckVol(v); if (ultraOn && CF.onUltraState) CF.onUltraState(); };
+CF.onPlay = uiPlay; CF.onRepeat = uiRepeat; CF.onMode = () => { uiMode(); lyBounds(); renderBpm(); };
+CF.onSeek = () => { if (!A.scr && Math.abs(A.el.currentTime - seen) > 0.5) plSend({ t: 'cut' }); syncDeckTimeline(); if (amOpen) { syncAmTimes(); amTick(false); } kick(); if (S.tab === 'l' && !amOpen) lyTick(); if (ultraOn && CF.onUltraTick) CF.onUltraTick(); };
+CF.onTime = () => { if (S.open && !ultraOn && !amOpen) syncDeckTimeline(); if (amOpen) syncAmTimes(); };
+CF.onVol = v => { if (!dVolDrag) syncDeckVol(v); if (amOpen) syncAmVol(v); if (ultraOn && CF.onUltraState) CF.onUltraState(); };
 CF.onReady = () => { if (S.open && !ultraOn) { plReady(); syncMeters(); } eqSync(); };
-CF.onReadyX = () => { uiTrack(); }; CF.onJob = () => { if (S.open && S.tab === 'f') jobPaint(); };
+CF.onReadyX = () => { uiTrack(); uiRepeat(); }; CF.onJob = () => { if (S.open && S.tab === 'f') jobPaint(); };
 CF.onQueue = () => renderSoon(false); CF.onNav = () => { if (S.open && S.tab === 'f') jobPaint(); };
-onGr = v => { if (S.open && S.tab === 'r' && !settingsOpen && effGR()) grIn(v); };
+onGr = v => { if (S.open && !amOpen && S.tab === 'r' && !settingsOpen && effGR()) grIn(v); };
 CF.onRemoteSync = k => {
   if (k === 'all') { Object.values(knobEls).forEach(f => f()); Object.values(sliderEls).forEach(f => f()); uiDeep(); uiMode(); rPreUI(); renderBpm(); }
   else if (k === 'deep') { uiDeep(); rPreUI(); }
   else { if (knobEls[k]) knobEls[k](); if (sliderEls[k]) sliderEls[k](); rPreUI(); if (k === 'speed') renderBpm(); }
 };
 CF.onTheme = th => {
-  const lt = th === 'light';
-  if (host) host.classList.toggle('light', lt);
-  box.classList.toggle('light', lt);
-  $('eqm').classList.toggle('light', lt);
-  if ($('exm')) $('exm').classList.toggle('light', lt);
-  if (uWrap) uWrap.classList.toggle('light', lt);
+  setThemeCls(host, th);
+  setThemeCls(box, th);
+  setThemeCls($('eqm'), th);
+  setThemeCls($('exm'), th);
+  setThemeCls(uWrap, th);
   SF.forEach(s => { s.k = null; });
+  requestAnimationFrame(() => syncAllLgInd(false));
   if (S.open) { eqDraw(); drawCrop(); kick(); }
 };
+CF.onTheme(curTheme);
+uiDeep(); uiMode(); uiRepeat(); syncPrefsUI(); applyLang(); cropUI(); lyMsg(tr('tLyrics'), tr('lyEmpty'));
 CF.show = v => {
   box.classList.toggle('shut', !v);
-  if (v) { syncTheme(true); plReady(); plRec(); uiTrack(); syncPrefsUI(); applyLang(); if (!settingsOpen) setTab(S.tab); else syncMeters(); uiPlay(); }
-  else { stopTitleMarquee(); if (A.scr) endScr(); syncMeters(); plRec(); if (raf) cancelAnimationFrame(raf); clearTimeout(tmr); raf = tmr = 0; $('eqm').classList.remove('open'); if ($('exm')) $('exm').classList.remove('open'); }
+  if (v) { applyPanelGeom(); syncTheme(true); plReady(); plRec(); uiTrack(); syncPrefsUI(); applyLang(); if (!settingsOpen) setTab(S.tab); else syncMeters(); uiPlay(); uiRepeat(); }
+  else { closeAmFs(); stopTitleMarquee(); if (A.scr) endScr(); syncMeters(); plRec(); if (raf) cancelAnimationFrame(raf); clearTimeout(tmr); raf = tmr = 0; $('eqm').classList.remove('open'); if ($('exm')) $('exm').classList.remove('open'); }
 };
-CF.onTheme(curTheme);
-uiDeep(); uiMode(); syncPrefsUI(); applyLang(); cropUI(); lyMsg(tr('tLyrics'), tr('lyEmpty'));
 }

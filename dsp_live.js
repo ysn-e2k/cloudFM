@@ -1,8 +1,11 @@
 
-// ====== Platine en direct : garde les 20 dernières secondes et les joue à la vitesse de la main ======
+// ====== Platine en direct : garde les ~10 dernières secondes (buffer puissance de 2 sans modulo, 2x moins de RAM) ======
 class LivePlatter extends AudioWorkletProcessor {
   constructor() {
-    super(); const N = this.N = Math.ceil(20 * sampleRate); this.b = [new Float32Array(N), new Float32Array(N)]; this.w = 0; this.lo = 0; this.rec = false; this.on = false; this.held = false; this.p = 0; this.tg = 0; this.v = 0; this.rate = 0; this.tau = 0.09; this.a = 0; this.gate = 0; this.gt = 0; this.n = 0; this.c = 0; this.lock = false;
+    super();
+    let N = 1; while (N < 10 * sampleRate) N <<= 1;
+    this.N = N; this.M = N - 1;
+    this.b = [new Float32Array(N), new Float32Array(N)]; this.w = 0; this.lo = 0; this.rec = false; this.on = false; this.held = false; this.p = 0; this.tg = 0; this.v = 0; this.rate = 0; this.tau = 0.09; this.a = 0; this.gate = 0; this.gt = 0; this.n = 0; this.c = 0; this.lock = false;
     this.port.onmessage = ({ data: d }) => {
       if (d.t === 'rec') this.rec = d.v; else if (d.t === 'cut') { if (!this.on) this.lo = this.w; }
       else if (d.t === 'on') { this.on = this.held = true; this.n = d.n; if (!d.again) { this.p = this.w; this.v = d.v; } this.tg = this.p; this.p0 = this.p; this.gate = d.again ? this.gate : 0; this.gt = 1; this.a = d.v ? 1 : 0; this.lock = false; }
@@ -11,12 +14,11 @@ class LivePlatter extends AudioWorkletProcessor {
       else if (d.t === 'off') this.gt = 0;
     };
   }
-  rd(b, x) { const N = this.N, i = Math.floor(x), f = x - i; if (i - 1 < this.lo || i + 2 >= this.w) return 0; const a = b[(i - 1) % N], c = b[i % N], d = b[(i + 1) % N], e = b[(i + 2) % N]; return c + 0.5 * f * (d - a + f * (2 * a - 5 * c + 4 * d - e + f * (3 * (c - d) + e - a))); }
+  rd(b, x) { const M = this.M, i = Math.floor(x), f = x - i; if (i - 1 < this.lo || i + 2 >= this.w) return 0; const a = b[(i - 1) & M], c = b[i & M], d = b[(i + 1) & M], e = b[(i + 2) & M]; return c + 0.5 * f * (d - a + f * (2 * a - 5 * c + 4 * d - e + f * (3 * (c - d) + e - a))); }
   process(inp, out) {
     if (!this.rec && !this.on) return true;
-    const I = inp[0], O = out[0], n = O[0].length, fs = sampleRate, N = this.N, L = this.b[0], R = this.b[1];
-    // pendant qu'on tient le disque, la suite continue d'arriver : elle sert à aller vers l'avant
-    if (this.rec && I && I[0] && !(this.on && this.w + 128 - this.p > N - fs)) { const l = I[0], r = I[1] || l; let k = this.w % N; for (let i = 0; i < n; i++) { L[k] = l[i]; R[k] = r[i]; if (++k === N) k = 0; } this.w += n; if (this.w - this.lo > N - 256) this.lo = this.w - N + 256; }
+    const I = inp[0], O = out[0], n = O[0].length, fs = sampleRate, N = this.N, M = this.M, L = this.b[0], R = this.b[1];
+    if (this.rec && I && I[0] && !(this.on && this.w + 128 - this.p > N - fs)) { const l = I[0], r = I[1] || l; let k = this.w & M; for (let i = 0; i < n; i++) { L[k] = l[i]; R[k] = r[i]; k = (k + 1) & M; } this.w += n; if (this.w - this.lo > N - 256) this.lo = this.w - N + 256; }
     if (!this.on) return true;
     const w = 70 / fs, kv = 1 - Math.exp(-1 / (this.tau * fs)), kf = 1 / (0.012 * fs); let hit = false;
     for (let i = 0; i < n; i++) {

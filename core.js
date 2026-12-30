@@ -4,7 +4,7 @@ const DEF = {
   lowmid: -0.4, mid: 0.3, presence: 0.0, air: 6.0, deess: 45, agc: 55, width: 100, ceiling: -1.0
 };
 const PREF_DEF = {
-  mode: 'radio', pro: true, tab: 'f', open: false, side: 'right', lang: 'fr', rPreset: 'Radio FM',
+  mode: 'radio', pro: true, tab: 'f', open: false, side: 'right', vside: 'bottom', panelW: 0, panelH: 0, lang: 'fr', theme: 'auto', rPreset: 'Radio FM',
   reduceMotion: false, noSpin: false, smoothLyrics: true, showLevel: true, showGR: true,
   lowOpacity: false, idleOpacity: 30, noScratch: false, fade: false, fadeSec: 3.0,
   knobs: true, mouseScroll: true, showBpm: false, showFriends: true,
@@ -29,8 +29,27 @@ S.muffle = clamp(+S.muffle || 0, 0, 100);
 S.idleOpacity = clamp(isFinite(+S.idleOpacity) ? +S.idleOpacity : 30, 0, 90);
 S.fadeSec = clamp(isFinite(+S.fadeSec) ? +S.fadeSec : 3.0, 0.5, 12);
 S.side = S.side === 'left' ? 'left' : 'right';
+S.vside = S.vside === 'top' ? 'top' : 'bottom';
+S.panelW = S.panelW ? clamp(Math.round(+S.panelW) || 0, 320, 540) : 0;
+S.panelH = S.panelH ? clamp(Math.round(+S.panelH) || 0, 300, 900) : 0;
 S.ultraLyricsSide = S.ultraLyricsSide === 'left' ? 'left' : 'right';
 if (!CF_I18N[S.lang]) S.lang = 'fr';
+const CUSTOM_THEMES = ['y2k', 'fleur', 'win95', 'cyber', 'matrix', 'glass', 'holo'];
+const ALL_THEME_CLS = ['light', ...CUSTOM_THEMES];
+const setThemeCls = (el, th) => { if (!el) return; for (const c of ALL_THEME_CLS) el.classList.toggle(c, th === c); };
+const TH_PAL = {
+  dark:   { eq: '#ff5500', eqA: 'rgba(255,85,0,.30)', eqB: 'rgba(255,85,0,.02)', grid: 'rgba(255,255,255,.07)', g2: 'rgba(255,255,255,.06)', tgt: 'rgba(255,255,255,.55)', cw0: '#2a2a2a', cwOn: '#ff5500', cwOff: '#404040', gr: '#ff5500', grL: '#ff3b30', grBg: 'rgba(255,255,255,.08)', vu: [[240, 52, 48], [255, 85, 0], [255, 110, 26], [235, 138, 60]], vuA: 0.11, ubg: '#121212' },
+  light:  { eq: '#ff5500', eqA: 'rgba(255,116,38,.30)', eqB: 'rgba(255,116,38,.02)', grid: 'rgba(0,0,0,.09)', g2: 'rgba(0,0,0,.08)', tgt: 'rgba(0,0,0,.45)', cw0: '#e2e2e2', cwOn: '#ff5500', cwOff: '#cccccc', gr: '#ff5500', grL: '#ff3b30', grBg: 'rgba(0,0,0,.10)', vu: [[240, 52, 48], [255, 86, 26], [255, 118, 36], [235, 144, 68]], vuA: 0.11, ubg: '#ffffff' },
+  y2k:    { eq: '#e2ff72', eqA: 'rgba(210,255,95,.38)', eqB: 'rgba(210,255,95,.03)', grid: 'rgba(215,255,140,.16)', g2: 'rgba(215,255,140,.14)', tgt: 'rgba(255,255,255,.72)', cw0: '#234a11', cwOn: '#d8ff66', cwOff: '#2c5a17', gr: '#c8ff52', grL: '#ff2e93', grBg: 'rgba(185,255,120,.14)', vu: [[255, 46, 147], [255, 224, 72], [204, 255, 74], [116, 232, 62]], vuA: 0.15, ubg: '#cfd7cc' },
+  fleur:  { eq: '#d5e858', eqA: 'rgba(213,232,88,.34)', eqB: 'rgba(213,232,88,.03)', grid: 'rgba(244,239,230,.12)', g2: 'rgba(244,239,230,.10)', tgt: 'rgba(242,158,192,.82)', cw0: '#2b3228', cwOn: '#d5e858', cwOff: '#3f473b', gr: '#d5e858', grL: '#f29ec0', grBg: 'rgba(244,239,230,.12)', vu: [[242, 158, 192], [213, 232, 88], [142, 197, 230], [162, 216, 136]], vuA: 0.16, ubg: '#f4efe6' },
+  win95:  { eq: '#8cc4ff', eqA: 'rgba(110,180,255,0)', eqB: 'rgba(110,180,255,0)', eqLinear: true, eqDash: true, grid: 'rgba(140,196,255,.22)', g2: 'rgba(140,196,255,.16)', tgt: 'rgba(255,255,255,.78)', cw0: '#102454', cwOn: '#8cc4ff', cwOff: '#1c3a7a', gr: '#7cb8ff', grL: '#ff4848', grBg: 'rgba(140,196,255,.16)', vu: [[255, 64, 64], [255, 212, 64], [88, 180, 255], [64, 224, 140]], vuA: 0.16, ubg: '#c0c0c0' },
+  cyber:  { eq: '#ff4818', eqA: 'rgba(255,62,16,.38)', eqB: 'rgba(255,62,16,.03)', grid: 'rgba(155,172,255,.16)', g2: 'rgba(155,172,255,.12)', tgt: 'rgba(128,148,255,.88)', cw0: '#1a1d26', cwOn: '#ff4818', cwOff: '#2e3446', gr: '#ff4818', grL: '#6e82ff', grBg: 'rgba(155,172,255,.16)', vu: [[255, 42, 14], [255, 102, 28], [255, 152, 54], [110, 130, 255]], vuA: 0.16, ubg: '#9ea5b4' },
+  matrix: { eq: '#34ff6e', eqA: 'rgba(42,255,102,.42)', eqB: 'rgba(18,120,42,.04)', grid: 'rgba(52,255,110,.20)', g2: 'rgba(52,255,110,.14)', tgt: 'rgba(228,116,44,.90)', cw0: '#08120a', cwOn: '#34ff6e', cwOff: '#1c2b1c', gr: '#34ff6e', grL: '#e86824', grBg: 'rgba(52,255,110,.15)', vu: [[232, 92, 32], [228, 184, 58], [62, 255, 118], [22, 188, 72]], vuA: 0.16, ubg: '#000000' },
+  glass:  { eq: '#3898ff', eqA: 'rgba(56,152,255,.26)', eqB: 'rgba(56,152,255,.02)', grid: 'rgba(255,255,255,.11)', g2: 'rgba(255,255,255,.08)', tgt: 'rgba(255,255,255,.78)', cw0: 'rgba(255,255,255,.14)', cwOn: '#3898ff', cwOff: 'rgba(255,255,255,.26)', gr: '#3898ff', grL: '#ff453a', grBg: 'rgba(255,255,255,.12)', vu: [[255, 69, 58], [255, 159, 10], [52, 199, 89], [56, 152, 255]], vuA: 0.14, ubg: '#101216' },
+  holo:   { eq: '#9ae6ff', eqA: 'rgba(105,200,255,.32)', eqB: 'rgba(105,200,255,.02)', grid: 'rgba(110,205,255,.22)', g2: 'rgba(110,205,255,.14)', tgt: 'rgba(230,248,255,.90)', cw0: '#071424', cwOn: '#8be2ff', cwOff: '#12304d', gr: '#8be2ff', grL: '#ffffff', grBg: 'rgba(110,205,255,.16)', vu: [[235, 250, 255], [148, 228, 255], [96, 196, 255], [52, 144, 215]], vuA: 0.16, ubg: '#04080f' },
+};
+const thPal = () => TH_PAL[curTheme] || TH_PAL.dark;
+if (S.theme !== 'auto' && !CUSTOM_THEMES.includes(S.theme)) S.theme = 'auto';
 const tr = k => cfT(S.lang, k);
 let ultraOn = false, saveT = 0, curTheme = 'dark';
 function detectScTheme() {
@@ -53,12 +72,13 @@ function detectScTheme() {
   return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
 const isLight = () => curTheme === 'light';
+const isY2k = () => curTheme === 'y2k';
 function syncTheme(force) {
   if (ultraOn && !force) return;
-  const nxt = detectScTheme();
+  const nxt = CUSTOM_THEMES.includes(S.theme) ? S.theme : detectScTheme();
   if (!force && nxt === curTheme) return;
   curTheme = nxt;
-  if (host) host.classList.toggle('light', curTheme === 'light');
+  setThemeCls(host, curTheme);
   if (CF.onTheme) CF.onTheme(curTheme);
 }
 const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store(KEY, S), 250); };
@@ -708,6 +728,30 @@ function hookPm() {
 }
 const nextTrack = () => X.pm && X.pm.playNext({ userInitiated: true });
 const prevTrack = () => X.pm && X.pm.playPrev({ userInitiated: true });
+let _repLocal = 'none';
+function getRepeat() {
+  if (X.pm && typeof X.pm.getRepeat === 'function') {
+    const r = X.pm.getRepeat();
+    return r === 'one' || r === 'all' ? r : 'none';
+  }
+  const b = document.querySelector('.playControls button.repeatControl, button.repeatControl');
+  if (b) return b.classList.contains('m-one') ? 'one' : b.classList.contains('m-all') ? 'all' : 'none';
+  return _repLocal;
+}
+function cycleRepeat() {
+  const cur = getRepeat();
+  const next = cur === 'none' ? 'one' : cur === 'one' ? 'all' : 'none';
+  if (X.pm && typeof X.pm.toggleRepeat === 'function') X.pm.toggleRepeat();
+  else if (X.pm && typeof X.pm.setRepeat === 'function') X.pm.setRepeat(next);
+  else {
+    const b = document.querySelector('.playControls button.repeatControl, button.repeatControl');
+    if (b) b.click();
+    else _repLocal = next;
+  }
+  const after = getRepeat();
+  if (CF.onRepeat) CF.onRepeat(after);
+  return after;
+}
 function api(p, data, tries = 2) {
   const url = /^https:/.test(p) ? p : API + p; if (!url.startsWith(API)) return Promise.reject(new Error('URL invalide'));
   return new Promise((ok, ko) => X.$.ajax({ url, data, dataType: 'json', timeout: 20000 }).then(ok, x => {
@@ -1086,15 +1130,128 @@ function fetchTrackBpm(req) {
     window.postMessage({ __cfBridge: 'main->iso', kind: 'bpm', id, req }, location.origin);
   });
 }
+async function translateDirectFallback(lines, targetLang) {
+  const tl = targetLang === 'zh' ? 'zh-CN' : String(targetLang || 'en');
+  const out = lines.slice(), idxs = [], texts = [];
+  for (let i = 0; i < lines.length; i++) {
+    const s = String(lines[i] || '').trim();
+    if (!s || /^[♪♫•·…\-\s]+$/.test(s)) continue;
+    idxs.push(i); texts.push(s);
+  }
+  if (!texts.length) return out;
+  const joinedAll = texts.join('\n');
+  let sl = 'auto';
+  if ((joinedAll.match(/[\u3040-\u30ff]/g) || []).length >= 4 && tl !== 'ja') sl = 'ja';
+  else if ((joinedAll.match(/[\uac00-\ud7af]/g) || []).length >= 4 && tl !== 'ko') sl = 'ko';
+  else if ((joinedAll.match(/[\u4e00-\u9fff]/g) || []).length >= 4 && !tl.startsWith('zh')) sl = 'zh-CN';
+  else if ((joinedAll.match(/[\u0400-\u04ff]/g) || []).length >= 6 && tl !== 'ru') sl = 'ru';
+  else if ((joinedAll.match(/[\u0600-\u06ff]/g) || []).length >= 6 && tl !== 'ar') sl = 'ar';
+  else if ((joinedAll.match(/[\u0900-\u097f]/g) || []).length >= 6 && tl !== 'hi') sl = 'hi';
+  else if ((joinedAll.match(/[\u0e00-\u0e7f]/g) || []).length >= 6 && tl !== 'th') sl = 'th';
+  const hdrs = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+  const callApi = async chunk => {
+    const body = 'q=' + encodeURIComponent(chunk);
+    try {
+      const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t`, { method: 'POST', headers: hdrs, body });
+      if (r.ok) { const d = await r.json(); if (Array.isArray(d) && Array.isArray(d[0])) { const t = d[0].map(x => (x && x[0]) || '').join(''); if (t) return t; } }
+    } catch (e) {}
+    try {
+      const r = await fetch(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}`, { method: 'POST', headers: hdrs, body });
+      if (r.ok) { const d = await r.json(); const f = Array.isArray(d) ? d[0] : null; const t = Array.isArray(f) ? f[0] : (typeof f === 'string' ? f : ''); if (t) return t; }
+    } catch (e) {}
+    return null;
+  };
+  let ok = 0;
+  for (let s = 0; s < texts.length; s += 70) {
+    const sub = texts.slice(s, s + 70);
+    const full = await callApi(sub.join('\n'));
+    if (!full) continue;
+    ok++;
+    const parts = full.split(/\r?\n/);
+    for (let j = 0; j < sub.length; j++) if (parts[j]) out[idxs[s + j]] = parts[j];
+  }
+  return ok ? out : null;
+}
 function translateLyricsLines(lines, targetLang) {
   return new Promise(ok => {
-    if (location.origin !== 'https://soundcloud.com' || !lines || !lines.length) { ok(null); return; }
+    if (!lines || !lines.length) { ok(null); return; }
+    if (location.origin !== 'https://soundcloud.com') { translateDirectFallback(lines, targetLang).then(ok); return; }
     const id = ++lyrSeq;
-    const to = setTimeout(() => { if (lyrWait.has(id)) { lyrWait.delete(id); ok(null); } }, 9000);
-    lyrWait.set(id, resp => { clearTimeout(to); ok(resp && Array.isArray(resp.lines) ? resp.lines : null); });
+    const fb = () => translateDirectFallback(lines, targetLang).then(ok);
+    const to = setTimeout(() => { if (lyrWait.has(id)) { lyrWait.delete(id); fb(); } }, 5500);
+    lyrWait.set(id, resp => {
+      clearTimeout(to);
+      if (resp && resp.ok && Array.isArray(resp.lines) && resp.lines.length) ok(resp.lines);
+      else fb();
+    });
     window.postMessage({ __cfBridge: 'main->iso', kind: 'translate', id, req: { lines, targetLang } }, location.origin);
   });
 }
+async function romanizeDirectFallback(lines, sl) {
+  const out = lines.slice();
+  const hdrs = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+  let ok = 0;
+  for (let s = 0; s < lines.length; s += 45) {
+    const sub = lines.slice(s, s + 45);
+    const body = 'q=' + encodeURIComponent(sub.join('\n§\n'));
+    try {
+      const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=en&dt=t&dt=rm`, { method: 'POST', headers: hdrs, body });
+      if (r.ok) {
+        const d = await r.json();
+        const rm = Array.isArray(d) && Array.isArray(d[0]) ? d[0].map(x => (Array.isArray(x) && x[3]) || '').join('') : '';
+        if (rm) {
+          ok++;
+          const parts = rm.split(/\s*§\s*/).map(x => x.trim());
+          for (let j = 0; j < sub.length; j++) if (parts[j]) out[s + j] = parts[j];
+        }
+      }
+    } catch (e) {}
+  }
+  return ok ? out : null;
+}
+function romanizeLyricsLines(lines, sl) {
+  return new Promise(ok => {
+    if (!lines || !lines.length) { ok(null); return; }
+    if (location.origin !== 'https://soundcloud.com') { romanizeDirectFallback(lines, sl).then(ok); return; }
+    const id = ++lyrSeq;
+    const fb = () => romanizeDirectFallback(lines, sl).then(ok);
+    const to = setTimeout(() => { if (lyrWait.has(id)) { lyrWait.delete(id); fb(); } }, 5500);
+    lyrWait.set(id, resp => {
+      clearTimeout(to);
+      if (resp && resp.ok && Array.isArray(resp.lines) && resp.lines.length) ok(resp.lines);
+      else fb();
+    });
+    window.postMessage({ __cfBridge: 'main->iso', kind: 'romanize', id, req: { lines, sl } }, location.origin);
+  });
+}
+
+/* ---------- IndexedDB paroles (partagé panneau + popup/PiP) ---------- */
+const DB = {
+  p: null,
+  open() {
+    return this.p || (this.p = new Promise((ok, ko) => {
+      const r = indexedDB.open('cloudfm', 1);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('paroles')) r.result.createObjectStore('paroles'); };
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => ko(r.error);
+    }));
+  },
+  async run(m, f) {
+    const d = await this.open();
+    return new Promise((ok, ko) => {
+      const r = f(d.transaction('paroles', m).objectStore('paroles'));
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => ko(r.error);
+    });
+  },
+};
+let lyrVer = 1;
+const savedOffMap = new Map();
+CF.bumpLyr = (id, off) => {
+  lyrVer++;
+  if (id != null && isFinite(+off)) savedOffMap.set(id, +off);
+  else if (id == null) savedOffMap.clear();
+};
 
 function buildStateSnapshot(opts) {
   const s = snd(), curIt = X.ok ? X.pm.getCurrentQueueItem() : null;
@@ -1119,22 +1276,44 @@ function buildStateSnapshot(opts) {
       queue.push({ idx: i, id: idOf(ts), title: a.title || tr('noTrack'), artist: (a.publisher_metadata && a.publisher_metadata.artist) || (a.user && a.user.username) || '', img: imgU, dur: ts.duration() / 1000, past: ci >= 0 && i < ci, cur: i === ci });
     }
   }
+  const tid = track ? track.id : null;
+  const liveLyr = tid != null && CF.getLyricsSnapshot ? CF.getLyricsSnapshot(tid) : null;
+  const lyrOff = liveLyr ? (+liveLyr.off || 0) : (tid != null && savedOffMap.has(tid) ? savedOffMap.get(tid) : 0);
   return {
-    ok: true, qVer, playing: A.playing, pos: pos(), dur: dur(), vol: getVol(), theme: curTheme, track, queue,
+    ok: true, qVer, lyrVer, lyrOff, rate: A.rate || 1, playing: A.playing, repeat: getRepeat(), pos: pos(), dur: dur(), vol: getVol(), theme: curTheme, track, queue,
     s: { mode: S.mode, lang: S.lang, speed: S.speed, reverb: S.reverb, reverbSize: S.reverbSize, muffle: S.muffle, bass: S.bass, treble: S.treble, comp: S.comp, voice: S.voice, deep: S.deep, reduceMotion: S.reduceMotion, mouseScroll: S.mouseScroll },
   };
 }
 
-function handleBridgeCmd(p) {
+async function handleBridgeCmd(p) {
   if (!p) return { ok: false };
   const snapOpts = { wantQueue: p.wantQueue !== false, qVer: p.qVer };
   switch (p.type) {
     case 'getState': return buildStateSnapshot(snapOpts);
+    case 'getLyrics': {
+      const tid = p.id != null ? p.id : A.id;
+      if (tid == null) return { ok: true, lyr: null, off: 0, lyrVer };
+      const live = CF.getLyricsSnapshot ? CF.getLyricsSnapshot(tid) : null;
+      if (live && live.lyr) {
+        savedOffMap.set(tid, +live.off || 0);
+        return Object.assign({ ok: true, lyrVer }, live);
+      }
+      try {
+        const rec = await DB.run('readonly', st => st.get(tid));
+        if (rec && rec.lyr) {
+          const off = +rec.off || 0;
+          savedOffMap.set(tid, off);
+          return { ok: true, lyr: rec.lyr, off, lyrVer };
+        }
+      } catch (e) {}
+      return { ok: true, lyr: null, off: savedOffMap.get(tid) || 0, lyrVer };
+    }
     case 'toggle': if (A.playing) pause(); else play(); return buildStateSnapshot(snapOpts);
     case 'play': play(); return buildStateSnapshot(snapOpts);
     case 'pause': pause(); return buildStateSnapshot(snapOpts);
     case 'next': nextTrack(); return buildStateSnapshot(snapOpts);
     case 'prev': prevTrack(); return buildStateSnapshot(snapOpts);
+    case 'cycleRepeat': cycleRepeat(); return buildStateSnapshot(snapOpts);
     case 'seek': seek(+p.t || 0); return buildStateSnapshot(snapOpts);
     case 'setVolume': setVol(p.v); return buildStateSnapshot(snapOpts);
     case 'toggleMute': toggleMute(); return buildStateSnapshot(snapOpts);
@@ -1165,11 +1344,13 @@ window.addEventListener('message', ev => {
   if (ev.source !== window || ev.origin !== location.origin) return;
   const d = ev.data;
   if (!d || d.__cfBridge !== 'iso->main') return;
-  if ((d.kind === 'lyricsRes' || d.kind === 'geniusRes' || d.kind === 'bpmRes' || d.kind === 'translateRes' || d.kind === 'onboardRes') && lyrWait.has(d.id)) {
+  if ((d.kind === 'lyricsRes' || d.kind === 'geniusRes' || d.kind === 'bpmRes' || d.kind === 'translateRes' || d.kind === 'romanizeRes' || d.kind === 'onboardRes') && lyrWait.has(d.id)) {
     const fn = lyrWait.get(d.id); lyrWait.delete(d.id); fn(d.data);
   } else if (d.kind === 'cmd') {
-    let res; try { res = handleBridgeCmd(d.payload); } catch (e) { res = { ok: false, error: String(e) }; }
-    window.postMessage({ __cfBridge: 'main->iso', kind: 'res', id: d.id, data: res }, location.origin);
+    Promise.resolve().then(() => handleBridgeCmd(d.payload)).then(
+      res => window.postMessage({ __cfBridge: 'main->iso', kind: 'res', id: d.id, data: res }, location.origin),
+      e => window.postMessage({ __cfBridge: 'main->iso', kind: 'res', id: d.id, data: { ok: false, error: String(e) } }, location.origin)
+    );
   }
 });
 
@@ -1482,15 +1663,17 @@ function paintPage() {
     if (at[1] !== shufB && (shufB.parentElement !== at[0] || (at[1] && shufB.nextElementSibling !== at[1]))) at[0].insertBefore(shufB, at[1]);
     const t = jobText(src), s = shufB.lastChild; if (s.textContent !== t) s.textContent = t; shufB.classList.toggle('busy', J.busy && J.key === src.key);
   }
-  const hd = document.querySelector('.header__right');
-  if (hd && (!radB || !hd.contains(radB))) {
-    if (!radB) {
-      radB = h('button', 'cf-open header__link'); radB.type = 'button';
-      radB.textContent = 'cloudFM';
-      radB.title = 'cloudFM';
-      radB.addEventListener('click', () => togglePanel());
+  if (!radB || !radB.isConnected) {
+    const hd = document.querySelector('.header__right');
+    if (hd) {
+      if (!radB) {
+        radB = h('button', 'cf-open header__link'); radB.type = 'button';
+        radB.textContent = 'cloudFM';
+        radB.title = 'cloudFM';
+        radB.addEventListener('click', () => togglePanel());
+      }
+      hd.insertBefore(radB, hd.firstChild);
     }
-    hd.insertBefore(radB, hd.firstChild);
   }
   if (radB) {
     radB.classList.toggle('on', S.mode === 'radio');
@@ -1515,14 +1698,14 @@ function isNoisyMutation(muts) {
     if (!t || t === document.body) return false;
     if (host && (t === host || host.contains(t))) continue;
     const cls = typeof t.className === 'string' ? t.className : '';
-    if (cls && /playbackTimeline|playControls__time|waveform__layer|commentPopover|sc-tooltip/.test(cls)) continue;
+    if (cls && /playbackTimeline|playControls|playbackSoundBadge|waveform|commentPopover|sc-tooltip|soundActions__stats|announcements|header__soundInput/.test(cls)) continue;
     return false;
   }
   return true;
 }
 function paintSoonDom(muts) {
   if (ultraOn || document.hidden || paintDomTmr || isNoisyMutation(muts)) return;
-  paintDomTmr = setTimeout(() => { paintDomTmr = 0; if (!ultraOn && !document.hidden) paintSoon(); }, 140);
+  paintDomTmr = setTimeout(() => { paintDomTmr = 0; if (!ultraOn && !document.hidden) paintSoon(); }, 250);
 }
 function jobUI() { paintPage(); if (CF.onJob) CF.onJob(); }
 const PAGE_CSS = `
@@ -1594,7 +1777,7 @@ function enterUltraPerf() {
     el.remove();
   }
   document.querySelectorAll('link[rel="stylesheet"], style').forEach(el => { if (!host.contains(el)) el.remove(); });
-  const ubg = curTheme === 'light' ? '#ffffff' : '#09090a';
+  const ubg = thPal().ubg;
   document.documentElement.style.cssText = `background:${ubg}!important;overflow:hidden!important;height:100%!important;margin:0!important;padding:0!important`;
   if (document.body) document.body.style.cssText = `background:${ubg}!important;overflow:hidden!important;height:100%!important;margin:0!important;padding:0!important`;
   if (CF.mountUltra) CF.mountUltra();
@@ -1604,10 +1787,10 @@ function exitUltraPerf() { ultraOn = false; saveJob(); location.reload(); }
 /* ---------- panneau ---------- */
 let host = null, root = null, toastT = 0, themeObs = null;
 function ensureHost() {
-  if (host) return; host = document.createElement('cloud-fm'); host.style.cssText = 'all:initial'; host.classList.toggle('light', curTheme === 'light'); root = host.attachShadow({ mode: 'open' }); const st = h('style'); st.textContent = CSS_; root.append(st); const t = h('div', 'toast'); t.id = 'toast'; t.setAttribute('role', 'status'); root.append(t); document.documentElement.append(host);
+  if (host) return; host = document.createElement('cloud-fm'); host.style.cssText = 'all:initial'; setThemeCls(host, curTheme); root = host.attachShadow({ mode: 'open' }); const st = h('style'); st.textContent = CSS_; root.append(st); const t = h('div', 'toast'); t.id = 'toast'; t.setAttribute('role', 'status'); root.append(t); document.documentElement.append(host);
 }
 function toast(msg, ms = 2200) { if (!document.body) return; ensureHost(); const t = root.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
-function togglePanel(v = !S.open) { if (ultraOn) return; if (v) dismissOnboard(); S.open = v; save(); if (v) { ensureHost(); if (!CF.show) { try { buildPanel(); } catch (e) { console.error('[cloudFM] panneau', e); toast('Erreur panneau'); return; } } } if (CF.show) CF.show(v); paintPage(); }
+function togglePanel(v = !S.open) { if (ultraOn) return; if (v) dismissOnboard(); S.open = v; save(); if (v) { ensureHost(); if (!CF.show) { try { buildPanel(); } catch (e) { console.error('[cloudFM] panneau', e); CF.show = null; for (const stale of root.querySelectorAll('#box, #eqm, #exm, #amFs')) stale.remove(); S.open = false; save(); toast('Erreur panneau'); return; } } } if (CF.show) CF.show(v); paintPage(); }
 
 /* ---------- Tutoriel premier lancement : assombrit la page et entoure le bouton cloudFM (15 s) ---------- */
 const ONBOARD_CSS = `
@@ -1799,9 +1982,16 @@ function start() {
   const go = () => {
     if (!findX()) { if (++tries < 150) setTimeout(go, 400); else if (document.querySelector('.playControls, .header__right')) console.warn('[cloudFM] SoundCloud non détecté'); return; }
     hookPm();
-    X.pm.on('change:currentSound', () => setTimeout(onTrack)); X.pm.on('queueReset', onReset); bindQueueEvents(); bindVolEvents(); onTrack(); if (CF.onReadyX) CF.onReadyX();
+    X.pm.on('change:currentSound', () => setTimeout(onTrack)); X.pm.on('queueReset', onReset);
+    X.pm.on('change:repeat', () => { if (CF.onRepeat) CF.onRepeat(getRepeat()); });
+    bindQueueEvents(); bindVolEvents(); onTrack(); if (CF.onReadyX) CF.onReadyX();
   };
   go(); paintPage();
+  document.addEventListener('click', e => {
+    if (e.target && e.target.closest && e.target.closest('button.repeatControl')) {
+      setTimeout(() => { if (CF.onRepeat) CF.onRepeat(getRepeat()); }, 25);
+    }
+  }, true);
   for (const fn of ['pushState', 'replaceState']) {
     const orig = history[fn];
     if (typeof orig === 'function') history[fn] = function () { const r = orig.apply(this, arguments); paintSoon(); return r; };
@@ -1827,7 +2017,11 @@ function start() {
       if (!e.repeat) { if (A.playing) pause(); else play(); }
     }
   }, true);
-  paintInt = setInterval(() => { if (!document.hidden && !ultraOn) paintPage(); }, 3000);
+  paintInt = setInterval(() => {
+    if (document.hidden || ultraOn) return;
+    if (radB && radB.isConnected && location.pathname + location.search === lastNavHref && !frOverlayOn) return;
+    paintPage();
+  }, 15000);
   if (S.open) togglePanel(true);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

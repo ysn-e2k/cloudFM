@@ -8,6 +8,8 @@
 
   const PLAY_ICO = '<path d="M7 4.5v15l12.5-7.5z"/>';
   const PAUSE_ICO = '<path d="M7 4.5h3.6v15H7zM13.4 4.5H17v15h-3.6z"/>';
+  const REP_ICO = '<path d="M17 2.5 21 6.5 17 10.5"/><path d="M3 11.5v-1a4 4 0 0 1 4-4h14"/><path d="M7 21.5 3 17.5 7 13.5"/><path d="M21 12.5v1a4 4 0 0 1-4 4H3"/>';
+  const REP_ONE_ICO = REP_ICO + '<text x="12" y="14.7" text-anchor="middle" font-size="7.5" font-weight="800" font-family="Inter,system-ui,sans-serif" fill="currentColor" stroke="none">1</text>';
   const VOL_ON = '<path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>';
   const VOL_LO = '<path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>';
   const VOL_OFF = '<path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/>';
@@ -19,8 +21,8 @@
   const initTab = loadPop('cloudfm.popup.tab', 'f');
   let state = null, tab = (initTab === 'l' || initTab === 'r') ? initTab : 'f', lang = loadPop('cloudfm.popup.lang', 'fr'), curTheme = 'dark', lyFull = false, seeking = false, draggingVol = false, lastVol = 0.8;
   const setLyFull = v => { lyFull = !!v; savePop('cloudfm.popup.lyFull', lyFull ? '1' : '0'); $('app').classList.toggle('ly-full', lyFull); $('lyExp').setAttribute('aria-expanded', lyFull); };
-  let lastTrackId = null, lastQueueSig = '', lastQVer = -1, cachedQueue = null, lyrTrackId = undefined, lyrData = null, lyrAct = -1, lyrFollow = true;
-  let lastTagTxt = '', lastTitleTxt = '', lastArtistTxt = '', lastPlayFlag = null, lastVolPct = -1, lastSeekV = -1, lastCurStr = '', lastDurStr = '', pipOn = false, toastT = 0;
+  let lastTrackId = null, lastQueueSig = '', lastQVer = -1, cachedQueue = null, lyrTrackId = undefined, lyrData = null, lyrAct = -1, lyrFollow = true, lyrOff = 0, lastLyrVer = -1, renderedLyrVer = -1, stateTs = 0, lyrTickTmr = 0, lyAnim = null;
+  let lastTagTxt = '', lastTitleTxt = '', lastArtistTxt = '', lastPlayFlag = null, lastRep = '', lastVolPct = -1, lastSeekV = -1, lastCurStr = '', lastDurStr = '', lastModeRadio = null, lastDeep = null, lastArtSrc = '', lastRm = null, pipOn = false, toastT = 0;
   const lastSliderVal = {};
   const tr = k => cfT(lang, k);
 
@@ -33,12 +35,55 @@
     el.textContent = msg; el.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2200);
   }
+  const POP_THEMES = ['light', 'y2k', 'fleur', 'win95', 'cyber', 'matrix', 'glass', 'holo'];
+  function syncLgInd(el, animate) {
+    if (!el) return;
+    let ind = el.querySelector(':scope > .lg-ind');
+    if (curTheme !== 'glass') {
+      if (ind) { ind.style.opacity = '0'; ind._init = false; }
+      return;
+    }
+    const btn = el.querySelector('button.on');
+    if (!ind) { ind = document.createElement('span'); ind.className = 'lg-ind'; ind.setAttribute('aria-hidden', 'true'); el.insertBefore(ind, el.firstChild); }
+    if (!btn || el.hidden || !btn.offsetWidth) { ind.style.opacity = '0'; ind._init = false; return; }
+    const x = btn.offsetLeft, y = btn.offsetTop, w = btn.offsetWidth, h = btn.offsetHeight;
+    const rm = !!(state && state.s && state.s.reduceMotion);
+    const moved = ind._init && (Math.abs(ind._lx - x) > 1 || Math.abs(ind._lw - w) > 1);
+    if (!ind._init || !animate || rm) {
+      ind.classList.add('no-tr');
+      ind.classList.remove('moving');
+      ind.style.setProperty('--lx', x + 'px');
+      ind.style.setProperty('--ly', y + 'px');
+      ind.style.setProperty('--lw', w + 'px');
+      ind.style.setProperty('--lh', h + 'px');
+      ind.style.opacity = '1';
+      void ind.offsetWidth;
+      ind.classList.remove('no-tr');
+    } else {
+      ind.style.setProperty('--lx', x + 'px');
+      ind.style.setProperty('--ly', y + 'px');
+      ind.style.setProperty('--lw', w + 'px');
+      ind.style.setProperty('--lh', h + 'px');
+      ind.style.opacity = '1';
+      if (moved) {
+        ind.classList.add('moving');
+        clearTimeout(ind._tmr);
+        ind._tmr = setTimeout(() => ind.classList.remove('moving'), 340);
+      }
+    }
+    ind._lx = x; ind._lw = w; ind._init = true;
+  }
+  function syncAllLgInd(animate) {
+    syncLgInd(document.querySelector('.tabs'), animate);
+    syncLgInd(document.querySelector('.seg'), animate);
+  }
   function applyTheme(th) {
-    const t = th === 'light' ? 'light' : 'dark';
+    const t = POP_THEMES.includes(th) ? th : 'dark';
     curTheme = t;
-    document.documentElement.classList.toggle('light', t === 'light');
+    for (const c of POP_THEMES) document.documentElement.classList.toggle(c, t === c);
     try { localStorage.setItem('cloudfm.theme', t); } catch (e) {}
     postPip({ __cfPip: 'meta', theme: t, rtl: lang === 'ar' });
+    requestAnimationFrame(() => syncAllLgInd(false));
   }
   {
     let initTh = 'dark';
@@ -53,7 +98,9 @@
     document.documentElement.dataset.l = l;
     document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
     for (const el of document.querySelectorAll('[data-i]')) el.textContent = tr(el.dataset.i);
+    if (lastRep) renderRepeat(lastRep, true);
     postPip({ __cfPip: 'meta', theme: curTheme, rtl: l === 'ar' });
+    requestAnimationFrame(() => syncAllLgInd(false));
   }
   applyLang(lang);
 
@@ -62,14 +109,22 @@
     return new Promise(ok => chrome.runtime.sendMessage({ __cf: 'popupCmd', payload: p }, r => ok(r || { ok: false })));
   }
   function paint(inp, bi) {
-    const mn = +inp.min, mx = +inp.max, v = +inp.value, p = (v - mn) / (mx - mn) * 100;
+    const mn = +inp.min, mx = +inp.max, v = +inp.value, f = mx > mn ? clamp((v - mn) / (mx - mn), 0, 1) : 0, p = f * 100;
     if (bi) {
-      const z = (0 - mn) / (mx - mn) * 100;
+      const zf = mx > mn ? clamp((0 - mn) / (mx - mn), 0, 1) : 0.5, z = zf * 100;
+      const f0 = Math.min(zf, f), f1 = Math.max(zf, f);
       inp.style.setProperty('--p0', Math.min(z, p) + '%');
       inp.style.setProperty('--p1', Math.max(z, p) + '%');
+      inp.style.setProperty('--lg-s0', `calc(var(--lg-r,10px) + (100% - var(--lg-w,20px)) * ${f0})`);
+      inp.style.setProperty('--lg-s1', `calc(var(--lg-r,10px) + (100% - var(--lg-w,20px)) * ${f1})`);
+      inp.style.setProperty('--lg-end', Math.abs(f - zf) > 0.002 ? `calc(var(--lg-r,10px) + (100% - var(--lg-w,20px)) * ${f})` : '-10px');
     } else {
       inp.style.setProperty('--p0', '0%');
       inp.style.setProperty('--p1', p + '%');
+      inp.style.setProperty('--lg-s0', '0px');
+      const c = f > 0.001 ? `calc(var(--lg-r,10px) + (100% - var(--lg-w,20px)) * ${f})` : '0px';
+      inp.style.setProperty('--lg-s1', c);
+      inp.style.setProperty('--lg-end', f > 0.001 ? c : '-10px');
     }
   }
 
@@ -84,8 +139,10 @@
       x.setAttribute('aria-selected', on);
     }
     for (const k of ['f', 'l', 'r']) $('v-' + k).hidden = k !== tab;
+    syncLgInd(document.querySelector('.tabs'), !!fromUser);
+    if (tab !== 'l') syncLyrClock();
     if (fromUser) {
-      if (tab === 'l') ensureLyrics();
+      if (tab === 'l') ensureLyrics(false);
       if (tab === 'f') {
         if (!cachedQueue || (state && state.qVer !== lastQVer)) { lastQVer = -1; poll(); }
         else renderQueue(true);
@@ -96,6 +153,7 @@
     b.addEventListener('click', () => activateTab(b.dataset.t, true));
   }
   activateTab(tab, false);
+  window.addEventListener('resize', () => syncAllLgInd(false), { passive: true });
   if (tab === 'l' && loadPop('cloudfm.popup.lyFull', '0') === '1') setLyFull(true);
   $('lyExp').addEventListener('click', () => setLyFull(!lyFull));
 
@@ -170,16 +228,35 @@
       });
     });
   }
+  function renderRepeat(r, force) {
+    const m = r === 'one' || r === 'all' ? r : 'none';
+    if (!force && m === lastRep) return;
+    lastRep = m;
+    const b = $('repBtn'), ic = $('repIco');
+    if (!b || !ic) return;
+    b.dataset.rep = m;
+    b.classList.toggle('on', m !== 'none');
+    b.setAttribute('aria-pressed', m !== 'none' ? 'true' : 'false');
+    const lbl = tr(m === 'one' ? 'repOne' : m === 'all' ? 'repAll' : 'repOff');
+    b.title = lbl; b.setAttribute('aria-label', lbl);
+    ic.innerHTML = m === 'one' ? REP_ONE_ICO : REP_ICO;
+  }
+  renderRepeat('none', true);
   $('openSc').addEventListener('click', () => chrome.runtime.sendMessage({ __cf: 'focusSC' }));
   $('launchSc').addEventListener('click', () => chrome.runtime.sendMessage({ __cf: 'focusSC' }));
-  $('playBtn').addEventListener('click', () => send({ type: 'toggle' }).then(poll));
-  $('prevBtn').addEventListener('click', () => send({ type: 'prev' }).then(poll));
-  $('nextBtn').addEventListener('click', () => send({ type: 'next' }).then(poll));
-  $('mOrig').addEventListener('click', () => send({ type: 'setMode', mode: 'original' }).then(poll));
-  $('mRadio').addEventListener('click', () => send({ type: 'setMode', mode: 'radio' }).then(poll));
-  $('rOn').addEventListener('click', () => send({ type: 'setMode', mode: 'radio' }).then(poll));
-  $('pDeep').addEventListener('click', () => { if (state) send({ type: 'setParam', k: 'deep', v: !state.s.deep }).then(poll); });
-  $('pReset').addEventListener('click', () => send({ type: 'reset' }).then(poll));
+  if ($('repBtn')) $('repBtn').addEventListener('click', () => {
+    const nxt = lastRep === 'none' ? 'one' : lastRep === 'one' ? 'all' : 'none';
+    renderRepeat(nxt);
+    send({ type: 'cycleRepeat' }).then(applyState);
+  });
+  $('playBtn').addEventListener('click', () => send({ type: 'toggle' }).then(applyState));
+  $('prevBtn').addEventListener('click', () => send({ type: 'prev' }).then(applyState));
+  $('nextBtn').addEventListener('click', () => send({ type: 'next' }).then(applyState));
+  $('mOrig').addEventListener('click', () => send({ type: 'setMode', mode: 'original' }).then(applyState));
+  $('mRadio').addEventListener('click', () => send({ type: 'setMode', mode: 'radio' }).then(applyState));
+  $('rOn').addEventListener('click', () => send({ type: 'setMode', mode: 'radio' }).then(applyState));
+  $('pDeep').addEventListener('click', () => { if (state) send({ type: 'setParam', k: 'deep', v: !state.s.deep }).then(applyState); });
+  $('pReset').addEventListener('click', () => send({ type: 'reset' }).then(applyState));
 
   const seekRng = $('seekRng');
   seekRng.addEventListener('pointerdown', () => { seeking = true; });
@@ -388,71 +465,147 @@
       for (const m of st) out.push({ t: Math.max(0, +m[1] * 60 + parseFloat(m[2].replace(':', '.')) - shift), x });
     }
     out.sort((a, b) => a.t - b.t);
-    return out.filter((l, i) => l.x || (i > 0 && out[i - 1].x));
+    const r = [];
+    for (const l of out) { if (!l.x && (!r.length || !r[r.length - 1].x)) continue; r.push(l); }
+    if (r.length && r[0].t > 4) r.unshift({ t: 0, x: '' });
+    return r;
   }
   function showLyMsg(h, p) {
+    if (lyAnim) { lyAnim.cancel(); lyAnim = null; }
     $('lyIn').textContent = ''; const m = $('lyMsg'); m.textContent = '';
     const b = document.createElement('b'); b.textContent = h;
     const sp = document.createElement('span'); sp.textContent = p || '';
     m.append(b, sp); m.hidden = false;
+    syncLyrClock();
   }
-  async function ensureLyrics() {
-    if (!state || !state.track) { lyrTrackId = null; showLyMsg(tr('tLyrics'), tr('lyEmpty')); return; }
-    if (lyrTrackId === state.track.id && lyrData) { tickLyrics(true); return; }
-    lyrTrackId = state.track.id; lyrData = null; lyrAct = -1; lyrFollow = true;
-    showLyMsg(tr('loading'), `${state.track.artist} — ${state.track.title}`);
+  function renderLyricsObj(src, off, trLines) {
+    if (lyAnim) { lyAnim.cancel(); lyAnim = null; }
+    const syncedStr = src.synced || src.syncedLyrics || '';
+    const plainStr = src.plain || src.plainLyrics || '';
+    const lines = syncedStr ? parseLrc(syncedStr) : plainStr.split(/\r?\n/).map(x => ({ t: 0, x }));
+    const synced = !!syncedStr && lines.length > 0;
+    lyrOff = isFinite(+off) ? +off : 0;
+    lyrAct = -1;
+    lyrData = { synced, lines, els: [] };
+    $('lyMsg').hidden = true;
+    const box = $('lyIn'); box.textContent = ''; box.className = 'lyin' + (synced ? '' : ' plain');
+    const frag = document.createDocumentFragment();
+    lyrData.els = lines.map((l, idx) => {
+      const e = document.createElement(synced ? 'button' : 'div');
+      e.className = 'ln';
+      const txt = (Array.isArray(trLines) && trLines[idx] != null && trLines[idx] !== '') ? trLines[idx] : (l.x || (synced ? '♪' : '\u00a0'));
+      e.textContent = txt;
+      if (synced) { e.type = 'button'; e.addEventListener('click', () => { lyrFollow = true; send({ type: 'seek', t: Math.max(0, l.t + lyrOff) }); }); }
+      frag.append(e); return e;
+    });
+    const srcName = src.source || 'LRCLIB';
+    const art = src.artist != null ? src.artist : (src.artistName || '');
+    const ttl = src.title != null ? src.title : (src.trackName || '');
+    const cred = document.createElement('div'); cred.className = 'lycred'; cred.textContent = `${srcName} · ${art} - ${ttl}`;
+    frag.append(cred); box.append(frag);
+    tickLyrics(true);
+    syncLyrClock();
+  }
+  async function ensureLyrics(force) {
+    if (!state || !state.track) { lyrTrackId = null; lyrData = null; renderedLyrVer = -1; showLyMsg(tr('tLyrics'), tr('lyEmpty')); return; }
+    const tid = state.track.id;
+    if (!force && lyrTrackId === tid && lyrData && (lastLyrVer === -1 || renderedLyrVer === lastLyrVer)) { tickLyrics(true); syncLyrClock(); return; }
+    const firstLoad = lyrTrackId !== tid || !lyrData;
+    lyrTrackId = tid;
+    if (firstLoad) { lyrData = null; lyrAct = -1; lyrFollow = true; showLyMsg(tr('loading'), `${state.track.artist} — ${state.track.title}`); }
+
+    // 1. Priorité aux paroles choisies / synchronisées / traduites sur SoundCloud (mémoire + IndexedDB)
+    const saved = await send({ type: 'getLyrics', id: tid, wantQueue: false });
+    if (!state || !state.track || state.track.id !== tid) return;
+    if (saved && saved.ok && saved.lyr && (saved.lyr.synced || saved.lyr.plain)) {
+      if (saved.lyrVer != null) lastLyrVer = saved.lyrVer;
+      renderedLyrVer = lastLyrVer;
+      renderLyricsObj(saved.lyr, saved.off, saved.trLines);
+      return;
+    }
+
+    // 2. Sinon recherche multi-sources classique + offset éventuel
     const res = await new Promise(ok => chrome.runtime.sendMessage({
       __cf: 'lyrics',
       req: { track_name: state.track.cleanTitle || state.track.title, artist_name: state.track.cleanArtist || state.track.artist, duration: state.dur, mode: 'auto' }
     }, r => ok(r || { list: [] })));
-    if (!state || !state.track || state.track.id !== lyrTrackId) return;
+    if (!state || !state.track || state.track.id !== tid) return;
     const list = (res.list || []).filter(r => r.syncedLyrics || r.plainLyrics || r.geniusUrl);
-    if (!list.length) { showLyMsg(tr('lyNotFound'), state.track.title); return; }
+    if (!list.length) { renderedLyrVer = lastLyrVer; showLyMsg(tr('lyNotFound'), state.track.title); return; }
     const dd = r => (r.duration ? Math.abs(r.duration - state.dur) : 10);
     list.sort((a, b) => (!!b.syncedLyrics - !!a.syncedLyrics) || ((b.source === 'Genius' ? 1 : 0) - (a.source === 'Genius' ? 1 : 0)) || dd(a) - dd(b));
     let best = list[0];
     if (!best.syncedLyrics && !best.plainLyrics && best.geniusUrl) {
       const gp = await new Promise(ok => chrome.runtime.sendMessage({ __cf: 'geniusPage', url: best.geniusUrl }, r => ok(r || {})));
-      if (!state || !state.track || state.track.id !== lyrTrackId) return;
+      if (!state || !state.track || state.track.id !== tid) return;
       if (gp && gp.text) best.plainLyrics = gp.text;
       else best = list.find(r => r.syncedLyrics || r.plainLyrics) || null;
-      if (!best) { showLyMsg(tr('lyNotFound'), state.track.title); return; }
+      if (!best) { renderedLyrVer = lastLyrVer; showLyMsg(tr('lyNotFound'), state.track.title); return; }
     }
-    const lines = best.syncedLyrics ? parseLrc(best.syncedLyrics) : best.plainLyrics.split(/\r?\n/).map(x => ({ t: 0, x }));
-    lyrData = { synced: !!best.syncedLyrics && lines.length > 0, lines, best, els: [] };
-    $('lyMsg').hidden = true;
-    const box = $('lyIn'); box.textContent = ''; box.className = 'lyin' + (lyrData.synced ? '' : ' plain');
-    const frag = document.createDocumentFragment();
-    lyrData.els = lines.map(l => {
-      const e = document.createElement(lyrData.synced ? 'button' : 'div');
-      e.className = 'ln'; e.textContent = l.x || (lyrData.synced ? '♪' : '\u00a0');
-      if (lyrData.synced) { e.type = 'button'; e.addEventListener('click', () => { lyrFollow = true; send({ type: 'seek', t: l.t }); }); }
-      frag.append(e); return e;
-    });
-    const cred = document.createElement('div'); cred.className = 'lycred'; cred.textContent = `${best.source || 'LRCLIB'} · ${best.artistName} - ${best.trackName}`;
-    frag.append(cred); box.append(frag); tickLyrics(true);
+    renderedLyrVer = lastLyrVer;
+    renderLyricsObj(best, state.lyrOff || 0, null);
+  }
+  const lyY = () => (lyAnim && $('lyIn') ? new DOMMatrixReadOnly(getComputedStyle($('lyIn')).transform).m42 : 0);
+  function smoothScrollLy(el, jump) {
+    const box = $('lyBox'), lyIn = $('lyIn');
+    if (!box || !lyIn || !el) return;
+    const from = box.scrollTop - lyY();
+    if (lyAnim) { lyAnim.cancel(); lyAnim = null; }
+    const maxSt = Math.max(0, box.scrollHeight - box.clientHeight);
+    const to = clamp(el.offsetTop + el.offsetHeight / 2 - box.clientHeight * 0.44, 0, maxSt);
+    box.scrollTop = to;
+    const d = to - from;
+    if (jump || (state && state.s && state.s.reduceMotion) || Math.abs(d) < 0.5 || document.hidden) return;
+    const a = lyAnim = lyIn.animate(
+      [{ transform: `translate3d(0,${d.toFixed(1)}px,0)` }, { transform: 'translate3d(0,0,0)' }],
+      { duration: 460, easing: 'cubic-bezier(.3,.55,.15,1)' }
+    );
+    a.onfinish = () => { if (lyAnim === a) lyAnim = null; };
   }
   function tickLyrics(jump) {
     if (tab !== 'l' || !lyrData || !lyrData.synced || !state) return;
-    const t = (state.pos || 0) + 0.15;
-    let i = -1;
-    for (let k = 0; k < lyrData.lines.length; k++) if (lyrData.lines[k].t <= t) i = k; else break;
-    if (i === lyrAct && !jump) return;
-    lyrAct = i;
-    lyrData.els.forEach((e, k) => { e.classList.toggle('past', k < i); e.classList.toggle('on', k === i); });
-    if (lyrFollow && i >= 0 && lyrData.els[i]) {
-      const el = lyrData.els[i], box = $('lyBox');
-      box.scrollTo({ top: Math.max(0, el.offsetTop - box.clientHeight * 0.42), behavior: jump || (state.s && state.s.reduceMotion) ? 'auto' : 'smooth' });
+    const dt = state.playing ? Math.min(1.5, Math.max(0, (performance.now() - stateTs) / 1000)) * (state.rate || 1) : 0;
+    const t = (state.pos || 0) + dt + 0.12;
+    const ls = lyrData.lines;
+    let lo = 0, hi = ls.length - 1, i = -1;
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1;
+      if (ls[m].t + lyrOff <= t) { i = m; lo = m + 1; } else hi = m - 1;
     }
+    if (i === lyrAct && !jump) return;
+    const prev = lyrAct;
+    lyrAct = i;
+    if (jump || prev < 0) {
+      for (let k = 0; k < lyrData.els.length; k++) {
+        lyrData.els[k].classList.toggle('past', k < i);
+        lyrData.els[k].classList.toggle('on', k === i);
+      }
+    } else {
+      const a = Math.max(0, Math.min(prev, i)), b = Math.min(lyrData.els.length - 1, Math.max(prev, i));
+      for (let k = a; k <= b; k++) {
+        lyrData.els[k].classList.toggle('past', k < i);
+        lyrData.els[k].classList.toggle('on', k === i);
+      }
+    }
+    if (lyrFollow && i >= 0 && lyrData.els[i]) smoothScrollLy(lyrData.els[i], jump);
   }
-  $('lyBox').addEventListener('wheel', () => { lyrFollow = false; }, { passive: true });
+  function syncLyrClock() {
+    const need = !document.hidden && tab === 'l' && !!(state && state.playing && lyrData && lyrData.synced);
+    if (need && !lyrTickTmr) lyrTickTmr = setInterval(() => tickLyrics(false), 120);
+    else if (!need && lyrTickTmr) { clearInterval(lyrTickTmr); lyrTickTmr = 0; }
+  }
+  $('lyBox').addEventListener('wheel', () => {
+    lyrFollow = false;
+    if (lyAnim) { const box = $('lyBox'), y = lyY(); lyAnim.cancel(); lyAnim = null; box.scrollTop -= y; }
+  }, { passive: true });
 
   function applyState(st) {
-    if (!st || !st.ok || st.noTab) { $('emptySc').hidden = false; $('main').hidden = true; return; }
+    if (!st || !st.ok || st.noTab) { $('emptySc').hidden = false; $('main').hidden = true; syncLyrClock(); return; }
     $('emptySc').hidden = true; $('main').hidden = false;
     if (Array.isArray(st.queue)) { cachedQueue = st.queue; lastQVer = st.qVer != null ? st.qVer : -1; }
     state = st;
-    if (st.theme) applyTheme(st.theme);
+    stateTs = performance.now();
+    if (st.theme && st.theme !== curTheme) applyTheme(st.theme);
     if (st.s && st.s.lang) applyLang(st.s.lang);
     const isPlay = !!st.playing;
     if (isPlay !== lastPlayFlag) {
@@ -460,7 +613,9 @@
       $('app').classList.toggle('playing', isPlay);
       $('playIco').innerHTML = isPlay ? PAUSE_ICO : PLAY_ICO;
     }
-    $('app').classList.toggle('rm', !!(st.s && st.s.reduceMotion));
+    if (st.repeat != null) renderRepeat(st.repeat);
+    const rm = !!(st.s && st.s.reduceMotion);
+    if (rm !== lastRm) { lastRm = rm; $('app').classList.toggle('rm', rm); }
     const trk = st.track, trackChanged = !!(trk && trk.id !== lastTrackId);
     if (trackChanged) lastTrackId = trk.id;
     const tagT = isPlay ? tr('playing') : trk ? tr('paused') : tr('stopped');
@@ -471,14 +626,23 @@
     if (artT !== lastArtistTxt) { lastArtistTxt = artT; $('artist').textContent = artT; $('artist').setAttribute('aria-label', artT); }
     setPopLink($('title'), trk && trk.url);
     setPopLink($('artist'), trk && trk.artistUrl);
-    const ab = $('artBox'), im = $('artImg');
-    if (trk && trk.img) { if (im.src !== trk.img) im.src = trk.img; ab.classList.remove('no'); } else ab.classList.add('no');
+    const nextArt = (trk && trk.img) || '';
+    if (nextArt !== lastArtSrc) {
+      lastArtSrc = nextArt;
+      const ab = $('artBox'), im = $('artImg');
+      if (nextArt) { im.src = nextArt; ab.classList.remove('no'); } else ab.classList.add('no');
+    }
 
-    const r = st.s && st.s.mode === 'radio';
-    $('mRadio').classList.toggle('on', r); $('mOrig').classList.toggle('on', !r);
-    $('rOff').hidden = r; $('rBody').classList.toggle('off', !r);
+    const r = !!(st.s && st.s.mode === 'radio');
+    if (r !== lastModeRadio) {
+      lastModeRadio = r;
+      $('mRadio').classList.toggle('on', r); $('mOrig').classList.toggle('on', !r);
+      $('rOff').hidden = r; $('rBody').classList.toggle('off', !r);
+      syncLgInd(document.querySelector('.seg'), true);
+    }
     if (st.s) {
-      $('pDeep').classList.toggle('on', !!st.s.deep);
+      const dp = !!st.s.deep;
+      if (dp !== lastDeep) { lastDeep = dp; $('pDeep').classList.toggle('on', dp); }
       for (const [id, vid, k, bi, fmt] of SLIDERS) {
         if (draggingKey === k) continue;
         const val = st.s[k];
@@ -497,7 +661,16 @@
     }
     if (!draggingVol) renderVol(st.vol);
     if (Array.isArray(st.queue) || trackChanged) renderQueue(trackChanged);
-    if (tab === 'l') { if (trackChanged || lyrTrackId !== (trk ? trk.id : null)) ensureLyrics(); else tickLyrics(false); }
+    const verChanged = st.lyrVer != null && lastLyrVer !== -1 && st.lyrVer !== lastLyrVer;
+    if (st.lyrVer != null) lastLyrVer = st.lyrVer;
+    const offChanged = st.lyrOff != null && Math.abs((+st.lyrOff || 0) - lyrOff) > 0.001;
+    if (offChanged) lyrOff = +st.lyrOff || 0;
+    if (tab === 'l') {
+      if (trackChanged || lyrTrackId !== (trk ? trk.id : null)) ensureLyrics(false);
+      else if (verChanged) ensureLyrics(true);
+      else tickLyrics(offChanged);
+    }
+    syncLyrClock();
   }
 
   let pollBusy = false, pollTmr = 0;
@@ -509,14 +682,14 @@
     finally {
       pollBusy = false;
       if (!document.hidden) {
-        const delay = state && state.playing ? 500 : 1200;
+        const delay = state && state.playing ? 950 : 2200;
         pollTmr = setTimeout(poll, delay);
       }
     }
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { clearTimeout(pollTmr); pollTmr = 0; }
-    else poll();
+    if (document.hidden) { clearTimeout(pollTmr); pollTmr = 0; syncLyrClock(); }
+    else { poll(); syncLyrClock(); }
   });
   poll();
   document.addEventListener('keydown', e => {

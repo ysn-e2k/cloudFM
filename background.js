@@ -767,30 +767,80 @@ async function fetchTrackBpm(req) {
   return await p;
 }
 
-async function translateBatch(arr, tl) {
-  const joined = arr.join('\n');
-  const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(joined);
-  const data = await fetchJson(url, { timeout: 6000 });
-  if (!Array.isArray(data) || !Array.isArray(data[0])) return null;
-  const full = data[0].map(seg => (seg && seg[0]) || '').join('');
+function detectScriptLang(text, tl) {
+  const jp = (text.match(/[\u3040-\u30ff]/g) || []).length;
+  if (jp >= 4 && tl !== 'ja') return 'ja';
+  const ko = (text.match(/[\uac00-\ud7af]/g) || []).length;
+  if (ko >= 4 && tl !== 'ko') return 'ko';
+  const cjk = (text.match(/[\u4e00-\u9fff]/g) || []).length;
+  if (cjk >= 4 && jp === 0 && !String(tl).startsWith('zh')) return 'zh-CN';
+  const cyr = (text.match(/[\u0400-\u04ff]/g) || []).length;
+  if (cyr >= 6 && tl !== 'ru') return 'ru';
+  const ar = (text.match(/[\u0600-\u06ff]/g) || []).length;
+  if (ar >= 6 && tl !== 'ar') return 'ar';
+  const hi = (text.match(/[\u0900-\u097f]/g) || []).length;
+  if (hi >= 6 && tl !== 'hi') return 'hi';
+  const th = (text.match(/[\u0e00-\u0e7f]/g) || []).length;
+  if (th >= 6 && tl !== 'th') return 'th';
+  return 'auto';
+}
+
+async function fetchTranslateRaw(joined, sl, tl) {
+  const body = 'q=' + encodeURIComponent(joined);
+  const headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+  const s1 = makeSignal(null, 6500);
+  try {
+    const r = await fetch(
+      'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + encodeURIComponent(sl) + '&tl=' + encodeURIComponent(tl) + '&dt=t',
+      { method: 'POST', headers, body, signal: s1.signal }
+    );
+    if (r.ok) {
+      const data = await r.json();
+      if (Array.isArray(data) && Array.isArray(data[0])) {
+        const text = data[0].map(seg => (seg && seg[0]) || '').join('');
+        if (text) return text;
+      }
+    }
+  } catch (e) {} finally { s1.done(); }
+
+  const s2 = makeSignal(null, 6500);
+  try {
+    const r = await fetch(
+      'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=' + encodeURIComponent(sl) + '&tl=' + encodeURIComponent(tl),
+      { method: 'POST', headers, body, signal: s2.signal }
+    );
+    if (r.ok) {
+      const data = await r.json();
+      const first = Array.isArray(data) ? data[0] : null;
+      const text = Array.isArray(first) ? first[0] : (typeof first === 'string' ? first : '');
+      if (text) return text;
+    }
+  } catch (e) {} finally { s2.done(); }
+  return null;
+}
+
+async function translateBatch(arr, sl, tl, depth = 0) {
+  const full = await fetchTranslateRaw(arr.join('\n'), sl, tl);
+  if (full == null) return null;
   const parts = full.split(/\r?\n/);
   if (parts.length === arr.length) return parts;
-  // Si Google Translate a fusionné ou coupé un saut de ligne, on découpe en sous-lots pour garder un alignement 1:1
-  if (arr.length > 1) {
+  // Découpage séquentiel borné si Google fusionne/coupe une ligne (évite tout pic 429)
+  if (arr.length > 1 && depth < 3) {
     const mid = Math.ceil(arr.length / 2);
-    const [a, b] = await Promise.all([translateBatch(arr.slice(0, mid), tl), translateBatch(arr.slice(mid), tl)]);
+    const a = await translateBatch(arr.slice(0, mid), sl, tl, depth + 1);
+    const b = await translateBatch(arr.slice(mid), sl, tl, depth + 1);
     if (a && b) return a.concat(b);
   }
-  return arr.map((_, i) => parts[i] != null ? parts[i] : arr[i]);
+  return arr.map((_, i) => (parts[i] != null && parts[i] !== '' ? parts[i] : arr[i]));
 }
 
 async function translateLines(req) {
   const lines = Array.isArray(req && req.lines) ? req.lines : [];
   const rawLang = String((req && req.targetLang) || 'en');
   const tl = TL_MAP[rawLang] || rawLang;
-  if (!lines.length) return { lines: [] };
+  if (!lines.length) return { ok: false, lines: [] };
   const key = tl + '|' + lines.length + '|' + lines.slice(0, 6).join('¦').slice(0, 140) + '|' + lines.slice(-3).join('¦').slice(0, 80);
-  if (TR_CACHE.has(key)) return { lines: TR_CACHE.get(key) };
+  if (TR_CACHE.has(key)) return { ok: true, lines: TR_CACHE.get(key) };
 
   const out = lines.slice();
   const idxs = [], texts = [];
@@ -799,25 +849,100 @@ async function translateLines(req) {
     if (!s || /^[♪♫•·…\-\s]+$/.test(s)) continue;
     idxs.push(i); texts.push(s);
   }
+  if (!texts.length) return { ok: true, lines: out };
+
+  const sl = detectScriptLang(texts.join('\n'), tl);
   const batches = [];
   let cur = [], curLen = 0;
   for (let i = 0; i < texts.length; i++) {
-    const addLen = encodeURIComponent(texts[i]).length + 3;
-    if (cur.length && (curLen + addLen > 1600 || cur.length >= 25)) {
+    const addLen = texts[i].length + 1;
+    if (cur.length && (curLen + addLen > 3200 || cur.length >= 75)) {
       batches.push(cur); cur = []; curLen = 0;
     }
     cur.push(i); curLen += addLen;
   }
   if (cur.length) batches.push(cur);
 
-  const results = await Promise.all(batches.map(b => translateBatch(b.map(k => texts[k]), tl)));
+  let okCount = 0;
   for (let bi = 0; bi < batches.length; bi++) {
-    const b = batches[bi], trs = results[bi];
+    const b = batches[bi];
+    const trs = await translateBatch(b.map(k => texts[k]), sl, tl, 0);
     if (!trs) continue;
+    okCount++;
     for (let j = 0; j < b.length; j++) out[idxs[b[j]]] = trs[j];
   }
+  if (!okCount) return { ok: false, lines: [] };
   cacheSet(TR_CACHE, key, out, 60);
-  return { lines: out };
+  return { ok: true, lines: out };
+}
+
+/* ---------- Romanisation contextuelle (dt=rm avec séparateur §) pour Phonétique ---------- */
+const RM_CACHE = new Map();
+async function fetchRomanizeRaw(joined, sl) {
+  const body = 'q=' + encodeURIComponent(joined);
+  const headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+  const s1 = makeSignal(null, 6500);
+  try {
+    const r = await fetch(
+      'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + encodeURIComponent(sl) + '&tl=en&dt=t&dt=rm',
+      { method: 'POST', headers, body, signal: s1.signal }
+    );
+    if (r.ok) {
+      const data = await r.json();
+      if (Array.isArray(data) && Array.isArray(data[0])) {
+        const rm = data[0].map(seg => (Array.isArray(seg) && seg[3]) || '').join('');
+        if (rm) return rm;
+      }
+    }
+  } catch (e) {} finally { s1.done(); }
+  return null;
+}
+
+async function romanizeBatch(arr, sl, depth = 0) {
+  const full = await fetchRomanizeRaw(arr.join('\n§\n'), sl);
+  if (full == null) return null;
+  const parts = full.split(/\s*§\s*/).map(x => x.trim());
+  if (parts.length === arr.length) return parts;
+  if (arr.length > 1 && depth < 3) {
+    const mid = Math.ceil(arr.length / 2);
+    const a = await romanizeBatch(arr.slice(0, mid), sl, depth + 1);
+    const b = await romanizeBatch(arr.slice(mid), sl, depth + 1);
+    if (a && b) return a.concat(b);
+  }
+  return arr.map((_, i) => (parts[i] != null && parts[i] !== '' ? parts[i] : arr[i]));
+}
+
+async function romanizeLines(req) {
+  const lines = Array.isArray(req && req.lines) ? req.lines : [];
+  const sl = String((req && req.sl) || 'auto');
+  if (!lines.length) return { ok: false, lines: [] };
+  const key = sl + '|' + lines.length + '|' + lines.slice(0, 6).join('¦').slice(0, 140) + '|' + lines.slice(-3).join('¦').slice(0, 80);
+  if (RM_CACHE.has(key)) return { ok: true, lines: RM_CACHE.get(key) };
+
+  const out = lines.slice();
+  const batches = [];
+  let cur = [], curLen = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const s = String(lines[i] || '').trim();
+    const addLen = s.length + 3;
+    if (cur.length && (curLen + addLen > 2400 || cur.length >= 45)) {
+      batches.push(cur); cur = []; curLen = 0;
+    }
+    cur.push(i); curLen += addLen;
+  }
+  if (cur.length) batches.push(cur);
+
+  let okCount = 0;
+  for (let bi = 0; bi < batches.length; bi++) {
+    const b = batches[bi];
+    const res = await romanizeBatch(b.map(k => String(lines[k] || '').trim()), sl, 0);
+    if (!res) continue;
+    okCount++;
+    for (let j = 0; j < b.length; j++) out[b[j]] = res[j];
+  }
+  if (!okCount) return { ok: false, lines: [] };
+  cacheSet(RM_CACHE, key, out, 80);
+  return { ok: true, lines: out };
 }
 
 /* ---------- Trouver l'onglet SoundCloud actif (avec cache rapide de l'onglet audible) ---------- */
@@ -1021,6 +1146,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .catch(e => sendResponse({ ok: false, lines: [], error: String(e && e.message || e) }));
     return true;
   }
+  if (msg.__cf === 'romanize') {
+    romanizeLines(msg.req || {})
+      .then(r => sendResponse(Object.assign({ ok: true }, r)))
+      .catch(e => sendResponse({ ok: false, lines: [], error: String(e && e.message || e) }));
+    return true;
+  }
   if (msg.__cf === 'popupCmd') {
     relayToSoundCloud(msg.payload || {})
       .then(sendResponse)
@@ -1035,7 +1166,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         if (tab.windowId != null) await chrome.windows.update(tab.windowId, { focused: true });
         sendResponse({ ok: true });
       } else {
-        await chrome.tabs.create({ url: (msg.url && String(msg.url).startsWith('https://soundcloud.com/')) ? msg.url : 'https://soundcloud.com/you/likes' });
+        await chrome.tabs.create({ url: (msg.url && String(msg.url).startsWith('https://soundcloud.com/')) ? msg.url : 'https://soundcloud.com/discover' });
         sendResponse({ ok: true, created: true });
       }
     })();

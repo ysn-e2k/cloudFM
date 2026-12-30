@@ -1,5 +1,6 @@
 import json, math, os, re, shutil, struct, zipfile, zlib
 
+VERSION = '1.1.0'
 DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(DIR) if os.path.basename(DIR) == 'extension-source' else DIR
 BASE_HTML = os.path.join(DIR, 'base_template.html')
@@ -45,37 +46,50 @@ css = (
     + sl('/* aide / toast', '.drop{')
 )
 side = sl('[hidden]{display:none!important}', '.vinyl.grab{cursor:grabbing}', inc=True)
-css += re.sub(r'(?m)^\.(side|stage|sidein|qcard|now|nowt)\b[^\n]*\n', '', side) + '\n' + rd('panel.css')
+css += re.sub(r'(?m)^\.(side|stage|sidein|qcard|now|nowt)\b[^\n]*\n', '', side) + '\n' + rd('panel.css') + '\n' + rd('themes.css')
 
 css = rep(
     css,
     ('/* ---------- Radio Pro', '/* ---------- cloudFM'),
+    ('--bg:#0c0c0c; --card:#1a1b1d; --card-top:#1c1d1f; --deep:#131415; --line:#242628; --hair:rgba(255,255,255,.05);',
+     '--bg:#121212; --card:#121212; --card-top:#121212; --deep:#121212; --line:#2a2a2a; --hair:rgba(255,255,255,.08);'),
     ('--lime:#c7f557; --lime2:#b5e35a; --lime-bg:#2f331d; --lime-bd:rgba(199,245,87,.22);',
-     '--accent:#ff7426; --accent2:#ff944d; --accent-bg:#361d10; --accent-bd:rgba(255,116,38,.30);'),
+     '--accent:#ff5500; --accent2:#ff5500; --accent-bg:rgba(255,85,0,.14); --accent-bd:rgba(255,85,0,.38);'),
     ('rgba(20,35,0,.16)', 'rgba(45,14,0,.20)'),
-    ('#b7d84f 0%,#a5c745 38%,#93b532 70%,#86a72a 100%', '#ff7e2e 0%,#e85d12 38%,#c94709 70%,#ab3806 100%'),
-    ('rgba(230,255,160,.18)', 'rgba(255,205,155,.22)'),
-    ('#c8e86a 28% 33%,#a5c745 34% 60%,#93b532 78%,#86a72a 100%', '#ff964f 28% 33%,#e85d12 34% 60%,#c94709 78%,#ab3806 100%'),
+    ('#b7d84f 0%,#a5c745 38%,#93b532 70%,#86a72a 100%', '#ff6614 0%,#ff5500 38%,#e04800 72%,#bd3900 100%'),
+    ('rgba(230,255,160,.18)', 'rgba(255,205,155,.20)'),
+    ('-30px 10px 60px -10px rgba(0,0,0,.6)', '-8px 4px 16px -6px rgba(0,0,0,.32)'),
+    ('#c8e86a 28% 33%,#a5c745 34% 60%,#93b532 78%,#86a72a 100%', '#ff7426 28% 33%,#ff5500 34% 60%,#d94400 78%,#b33600 100%'),
     ('#2b3410', '#4a1c04'),
     ('#6d7360', '#7a5b48'),
-    ('#9dbb52', '#d96828'),
+    ('#9dbb52', '#d95514'),
+    ('linear-gradient(180deg,#1b1c1e,rgba(27,28,30,0))', 'linear-gradient(180deg,#121212,rgba(18,18,18,0))'),
+    ('linear-gradient(0deg,#1a1b1d,rgba(26,27,29,0))', 'linear-gradient(0deg,#121212,rgba(18,18,18,0))'),
+    ('box-shadow:0 0 0 3px #1b1c1e', 'box-shadow:0 0 0 3px #121212'),
+    ('background:#17181a', 'background:#181818'),
+    ('background:#0f1010', 'background:#1a1a1a'),
+    ('background:#2a2b2d', 'background:#303030'),
+    ('border-color:#36383a', 'border-color:#404040'),
+    ('border:2.5px solid #1a1b1d', 'border:2.5px solid #121212'),
     ('@media (max-height:820px){.eqc{--eqh:92px}}\n', ''),
     ('input[type=range]{-webkit-appearance:none;appearance:none;height:16px;background:transparent;margin:0;cursor:pointer;--p:50%}',
      'input[type=range]{-webkit-appearance:none;appearance:none;height:16px;background:transparent;margin:0;cursor:pointer;--p0:0%;--p1:50%}'),
     ('background:linear-gradient(90deg,var(--lime) 0 var(--p),#2f3133 var(--p) 100%)',
-     'background:linear-gradient(90deg,var(--trk,#2f3133) 0 var(--p0),var(--accent) var(--p0) var(--p1),var(--trk,#2f3133) var(--p1) 100%)'),
+     'background:linear-gradient(90deg,var(--trk,#303030) 0 var(--p0),var(--accent) var(--p0) var(--p1),var(--trk,#303030) var(--p1) 100%)'),
     ('background:var(--lime);color:#11140b;font-size:12.5px',
-     'background:linear-gradient(180deg,#ff6f1f,#ff5500);color:#fff;font-size:12.5px'),
+     'background:#ff5500;color:#fff;font-size:12.5px'),
+    ('.lybox{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;overflow-anchor:none}\n.lybox::-webkit-scrollbar{display:none}',
+     '.lybox{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;overflow-anchor:none}'),
 )
 css = (
     css.replace('var(--lime-bg)', 'var(--accent-bg)')
     .replace('var(--lime-bd)', 'var(--accent-bd)')
     .replace('var(--lime2)', 'var(--accent2)')
     .replace('var(--lime)', 'var(--accent)')
-    .replace('rgba(199,245,87,', 'rgba(255,116,38,')
+    .replace('rgba(199,245,87,', 'rgba(255,85,0,')
     .replace('rgba(240,255,190,', 'rgba(255,215,175,')
     .replace('rgba(10,25,0,', 'rgba(40,12,0,')
-    .replace('#c7f557', '#ff7426')
+    .replace('#c7f557', '#ff5500')
 )
 css = re.sub(r'/\*[\s\S]*?\*/', '', css)
 css = re.sub(r'(?m)^[ \t]+|[ \t]+$', '', css)
@@ -98,7 +112,20 @@ ly_tr = (
     '<path d="M13.5 19.5 17 11l3.5 8.5M14.7 16.8h4.6"/>'
     '</svg><span data-i="translate">Traduire</span></button>'
 )
-ly = ly_exp + '<div class="lytop"><h3 data-i="tLyrics">Paroles</h3><div class="lytop-a">' + ly_tr + find + '</div></div>' + ly
+ly_ph = (
+    '<button class="ib ly-tr" id="lyPhon" type="button" aria-pressed="false" aria-label="Phonetic">'
+    '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'
+    '<path d="M4 17.5V7a2.5 2.5 0 0 1 2.5-2.5h11A2.5 2.5 0 0 1 20 7v7a2.5 2.5 0 0 1-2.5 2.5H9l-5 3.5Z"/>'
+    '<path d="M8.5 10.5v1M12 8.2v5.4M15.5 9.5v3"/>'
+    '</svg><span data-i="phonetic">Phonétique</span></button>'
+)
+ly_fs = (
+    '<button class="ib ly-fs-btn" id="lyFsBtn" type="button" data-it="fsLyrics" aria-label="Fullscreen lyrics">'
+    '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'
+    '<path d="M8 3.5H4.5a1 1 0 0 0-1 1V8M16 3.5h3.5a1 1 0 0 1 1 1V8M8 20.5H4.5a1 1 0 0 1-1-1V16M16 20.5h3.5a1 1 0 0 0 1-1V16"/>'
+    '</svg></button>'
+)
+ly = ly_exp + '<div class="lytop"><div class="lytop-l"><h3 data-i="tLyrics">Paroles</h3>' + ly_fs + '</div><div class="lytop-a">' + ly_tr + ly_ph + find + '</div></div>' + ly
 ly = rep(
     ly,
     ('>Chercher</button>', ' data-i="search">Chercher</button>'),
@@ -318,7 +345,7 @@ crp = rep(
     ("$('cropExp').addEventListener('click', () => exportSound(S.mode === 'radio'));\n", ""),
     ("'#a9cf4b'", "'#ff7426'"),
     ("g.fillStyle = !A.id ? '#2b2e2f' : t >= C_.a && t <= C_.b ? '#ff7426' : '#3f4344';",
-     "g.fillStyle = !A.id ? (isLight() ? '#e2e2e2' : '#2b2e2f') : t >= C_.a && t <= C_.b ? (isLight() ? '#ff5500' : '#ff7426') : (isLight() ? '#cccccc' : '#3f4344');"),
+     "const _p = thPal(); g.fillStyle = !A.id ? _p.cw0 : t >= C_.a && t <= C_.b ? _p.cwOn : _p.cwOff;"),
     ("n.textContent = 'Gardé ';", "n.textContent = tr('cropKept') + ' ';"),
 )
 crp = rep(crp, (sl('function commitCut() {', 'for (const [i, k]', crp), """function commitCut() {
@@ -337,12 +364,16 @@ equ = rep(
     sl('function eqSync()', '/* ---------- scratch'),
     ('faderfm.eq.v1', 'cloudfm.eq.v1'),
     ('document.querySelectorAll', 'root.querySelectorAll'),
-    ("'#c7f557'", "isLight() ? '#ff5500' : '#ff7426'"),
-    ("'rgba(199,245,87,.34)'", "'rgba(255,116,38,.30)'"),
-    ("'rgba(199,245,87,.02)'", "'rgba(255,116,38,.02)'"),
-    ("g.fillStyle = 'rgba(255,255,255,.07)';", "g.fillStyle = isLight() ? 'rgba(0,0,0,.09)' : 'rgba(255,255,255,.07)';"),
-    ("g.fillStyle = 'rgba(255,255,255,.06)';", "g.fillStyle = isLight() ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.06)';"),
-    ("g.strokeStyle = 'rgba(255,255,255,.55)';", "g.strokeStyle = isLight() ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.55)';"),
+    ("'#c7f557'", "thPal().eq"),
+    ("'rgba(199,245,87,.34)'", "thPal().eqA"),
+    ("'rgba(199,245,87,.02)'", "thPal().eqB"),
+    ("g.fillStyle = 'rgba(255,255,255,.07)';", "g.fillStyle = thPal().grid;"),
+    ("g.fillStyle = 'rgba(255,255,255,.06)';", "g.fillStyle = thPal().g2;"),
+    ("g.strokeStyle = 'rgba(255,255,255,.55)';", "g.strokeStyle = thPal().tgt;"),
+    ("return ys[i] * (1 + 2 * t) * (1 - t) ** 2 + H * m(i) * t * (1 - t) ** 2 + ys[i + 1] * t * t * (3 - 2 * t) + H * m(i + 1) * t * t * (t - 1);",
+     "if (thPal().eqLinear) return ys[i] + (ys[i + 1] - ys[i]) * t;\n  return ys[i] * (1 + 2 * t) * (1 - t) ** 2 + H * m(i) * t * (1 - t) ** 2 + ys[i + 1] * t * t * (3 - 2 * t) + H * m(i + 1) * t * t * (t - 1);"),
+    ("function plot(g, x0, x1, base, fy, on, lw) {\n  g.beginPath(); for (let x = x0; x <= x1; x += 1.5) g[x === x0 ? 'moveTo' : 'lineTo'](x, fy(x)); g.lineTo(x1, fy(x1)); g.lineWidth = lw; g.lineJoin = 'round'; g.strokeStyle = on ? thPal().eq : '#8b8f8b'; g.stroke();\n  g.lineTo(x1, base); g.lineTo(x0, base); g.closePath(); const gr = g.createLinearGradient(0, 0, 0, base); gr.addColorStop(0, on ? thPal().eqA : 'rgba(200,204,200,.22)'); gr.addColorStop(1, on ? thPal().eqB : 'rgba(200,204,200,.01)'); g.fillStyle = gr; g.fill();\n}",
+     "function plot(g, x0, x1, base, fy, on, lw) {\n  const p = thPal();\n  g.save(); if (p.eqDash) g.setLineDash([6, 4]);\n  g.beginPath(); for (let x = x0; x <= x1; x += 1.5) g[x === x0 ? 'moveTo' : 'lineTo'](x, fy(x)); g.lineTo(x1, fy(x1)); g.lineWidth = lw; g.lineJoin = p.eqDash ? 'miter' : 'round'; g.strokeStyle = on ? p.eq : '#8b8f8b'; g.stroke();\n  if (!p.eqDash) { g.lineTo(x1, base); g.lineTo(x0, base); g.closePath(); const gr = g.createLinearGradient(0, 0, 0, base); gr.addColorStop(0, on ? p.eqA : 'rgba(200,204,200,.22)'); gr.addColorStop(1, on ? p.eqB : 'rgba(200,204,200,.01)'); g.fillStyle = gr; g.fill(); }\n  g.restore();\n}"),
     ("const big = [['Préampli', -24, 12, 0, 0.5, () => E.pre, v => { E.pre = r1(v); eqEdit(); }, [12, 6, 0, -6, -12, -18, -24], 'Volume avant l’égaliseur, en dB'], ['Largeur', 0, 3, 1, 0.1, () => E.w, v => { E.w = r1(v); eqUI(); }, [3, 2.5, 2, 1.5, 1, 0.5, 0], 'Combien d’octaves de bandes voisines suivent quand tu bouges une bande (0 : la bande seule)']].map(([l, lo, hi, zero, step, get, set, sc, tip]) => { const s = vslider($('eqb'), { label: l, lo, hi, zero, step, get, set }); s.c.title = tip; for (const v of sc) { const e = h('span', 'sc', (hi === 3 ? v.toFixed(1).replace('.', ',') : String(v)).replace('-', '−')); e.style.top = 20 + 210 * (1 - (v - lo) / (hi - lo)) + 'px'; s.c.append(e); } s.c.append(h('span', 'hz', l)); return s; });",
      "const EQ_PK = { 'Plat': 'eqFlat', 'Plus de basses': 'eqPBassUp', 'Moins de basses': 'eqPBassDn', 'Voix en avant': 'eqPVocal', 'Aigus brillants': 'eqPTreble', 'Électro': 'eqPElectro', 'Acoustique': 'eqPAcoustic', 'Petites enceintes': 'eqPSmall', 'Nuit': 'eqPNight', 'Voiture rock': 'eqPCar' };\n"
      "const eqPreLbl = n => (EQ_PK[n] ? tr(EQ_PK[n]) : n);\n"
@@ -360,15 +391,18 @@ equ = rep(
 d1 = B(rep(
     sl('const LVL_SEG', 'function specBins'),
     ("const lvlCv = $('lvlCv'), specCv = $('specCv');", "const lvlCv = $('lvlCv');"),
+    ("const tbuf = new Float32Array(2048);", "const tbuf = new Float32Array(1024);"),
     ("let fbuf = null, bins = null; const SPEC_N = 74; const specH = new Float32Array(SPEC_N);\n", ""),
-    ("[224, 96, 62] : db > -9 ? [232, 196, 84] : db > -18 ? [190, 226, 86] : [95, 223, 132]",
-     "[240, 52, 48] : db > -9 ? [255, 86, 26] : db > -18 ? [255, 118, 36] : [235, 144, 68]"),
+    ("const SEG = Array.from({ length: LVL_SEG }, (_, i) => { const db = -48 + (i + 1) * 48 / LVL_SEG, c = (db > -3 ? [224, 96, 62] : db > -9 ? [232, 196, 84] : db > -18 ? [190, 226, 86] : [95, 223, 132]).join(); return { db, on: `rgb(${c})`, off: `rgba(${c},.11)` }; });",
+     "const SEG = Array.from({ length: LVL_SEG }, (_, i) => { const db = -48 + (i + 1) * 48 / LVL_SEG; return { db, bi: db > -3 ? 0 : db > -9 ? 1 : db > -18 ? 2 : 3 }; });"),
+    ("s.g.fillStyle = on ? SEG[i].on : SEG[i].off;",
+     "const _tp = thPal(), _vc = _tp.vu[SEG[i].bi]; s.g.fillStyle = on ? `rgb(${_vc[0]},${_vc[1]},${_vc[2]})` : `rgba(${_vc[0]},${_vc[1]},${_vc[2]},${_tp.vuA})`;"),
 ))
 d2 = B(rep(
     sl('function drawGR(dt)', '// petites barres'),
     ("    if (!S.pro) continue;                         // panneau fermé : rien à dessiner\n", ""),
-    ("i === 5 ? '#f0a23a' : '#bfe85a'", "i === 5 ? '#ff3b30' : (isLight() ? '#ff5500' : '#ff7426')"),
-    ("'rgba(255,255,255,.075)'", "(isLight() ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.075)')"),
+    ("i === 5 ? '#f0a23a' : '#bfe85a'", "(i === 5 ? thPal().grL : thPal().gr)"),
+    ("'rgba(255,255,255,.075)'", "thPal().grBg"),
 )) + 'const txt = (e, s) => { if (e._t !== s) e.textContent = e._t = s; };'
 sure = B(rep(sl('function sure(b, f)', 'const trackMenu'), ("b.textContent = 'Supprimer ?';", "b.textContent = tr('confirmDel');")))
 
@@ -396,7 +430,7 @@ out = (
     "const DSP = " + q(dsp) + ";\n"
     "const CSS_ = " + q(css) + ";\n"
     "const HTML_ = " + q(html) + ";\n"
-    + util + i18n_embed + compact_js(eqp)
+    + util + i18n_embed + compact_js(rd('phonetic.js')) + '\n' + compact_js(eqp)
     + compact_js(core).replace("if (document.readyState === 'loading')", "@@FIN@@if (document.readyState === 'loading')", 1)
 )
 out = out.replace('@@FIN@@', compact_js(js) + "\n/* ---------- ressources ---------- */\n", 1) + '})();\n'
@@ -416,8 +450,8 @@ manifest = {
     "manifest_version": 3,
     "name": "cloudFM",
     "short_name": "cloudFM",
-    "version": "1.0.0",
-    "description": "cloudFM · Radio FM, reverb, speed, EQ, lyrics, presets & shuffle for SoundCloud.",
+    "version": VERSION,
+    "description": "cloudFM · Radio FM, 20-band EQ, fullscreen & phonetic lyrics, custom themes, repeat, true shuffle & floating PiP for SoundCloud.",
     "minimum_chrome_version": "111",
     "permissions": ["tabs", "scripting", "storage"],
     "host_permissions": [
@@ -571,4 +605,17 @@ with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf
         if os.path.exists(fp):
             zf.write(fp, 'cloudFM-SoundCloud/' + rel)
 
-print(f'cloudFM v1.0.0 build OK -> radio.js: {len(out)//1024} Ko, zip: {os.path.getsize(zip_path)//1024} Ko')
+cws_dir = os.path.join(ROOT, 'chrome web store')
+cws_msg = ''
+if os.path.isdir(cws_dir):
+    cws_zip = os.path.join(cws_dir, f'cloudFM-CWS-v{VERSION}.zip')
+    with zipfile.ZipFile(cws_zip, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        for rel in zip_files:
+            if rel == 'LISEZMOI.txt':
+                continue
+            fp = os.path.join(ext_dir, rel)
+            if os.path.exists(fp):
+                zf.write(fp, rel)
+    cws_msg = f', cws: {os.path.getsize(cws_zip)//1024} Ko'
+
+print(f'cloudFM v{VERSION} build OK -> radio.js: {len(out)//1024} Ko, zip: {os.path.getsize(zip_path)//1024} Ko{cws_msg}')

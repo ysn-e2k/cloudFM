@@ -1,8 +1,9 @@
 import json, math, os, re, shutil, struct, zipfile, zlib
 
 DIR = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(DIR)
-src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+ROOT = os.path.dirname(DIR) if os.path.basename(DIR) == 'extension-source' else DIR
+BASE_HTML = os.path.join(DIR, 'base_template.html')
+src = open(BASE_HTML if os.path.exists(BASE_HTML) else os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 rd = lambda f: open(os.path.join(DIR, f), encoding='utf-8').read()
 
 def sl(a, b, s=src, inc=False):
@@ -415,7 +416,7 @@ manifest = {
     "manifest_version": 3,
     "name": "cloudFM",
     "short_name": "cloudFM",
-    "version": "1.3.0",
+    "version": "1.0.0",
     "description": "cloudFM · Radio FM, reverb, speed, EQ, lyrics, presets & shuffle for SoundCloud.",
     "minimum_chrome_version": "111",
     "permissions": ["tabs", "scripting", "storage"],
@@ -430,7 +431,8 @@ manifest = {
         "https://api.lyrics.ovh/*",
         "https://api.deezer.com/*",
         "https://songbpm.com/*",
-        "https://translate.googleapis.com/*"
+        "https://translate.googleapis.com/*",
+        "https://clients5.google.com/*"
     ],
     "web_accessible_resources": [
         {
@@ -569,4 +571,4 @@ with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf
         if os.path.exists(fp):
             zf.write(fp, 'cloudFM-SoundCloud/' + rel)
 
-print(f'cloudFM v1.3 build OK -> radio.js: {len(out)//1024} Ko, zip: {os.path.getsize(zip_path)//1024} Ko')
+print(f'cloudFM v1.0.0 build OK -> radio.js: {len(out)//1024} Ko, zip: {os.path.getsize(zip_path)//1024} Ko')

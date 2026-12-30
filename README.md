@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/36977849/README.md)
 <div align="center">
 
 <img src="assets/icon.png" alt="cloudFM logo" width="92" height="92" />
@@ -58,9 +57,9 @@ Real-time Radio FM DSP, 20-band EQ, synced & translated lyrics, true shuffle, pe
 <table>
   <tr>
     <td align="center">
-      <img src="assets/screenshots/synced-lyrics.jpg" alt="Synced lyrics and Friends tab on SoundCloud" width="100%" />
+      <img src="assets/screenshots/synced-lyrics.jpg" alt="Synced lyrics and Mutual Friends tab on SoundCloud" width="100%" />
       <br />
-      <sub><b>Synced Lyrics &amp; Profile Friends</b> — Dockable left/right panel with live synced lyrics</sub>
+      <sub><b>Synced Lyrics &amp; Mutual Friends</b> — Dockable left/right panel with live synced lyrics</sub>
     </td>
   </tr>
   <tr>
@@ -72,9 +71,9 @@ Real-time Radio FM DSP, 20-band EQ, synced & translated lyrics, true shuffle, pe
   </tr>
   <tr>
     <td align="center">
-      <img src="assets/screenshots/lyrics-translate.jpg" alt="Instant lyrics translation and per-track waveform trim" width="100%" />
+      <img src="assets/screenshots/lyrics-translate.jpg" alt="Live lyrics translation and per-track waveform trim" width="100%" />
       <br />
-      <sub><b>Instant Lyrics Translation &amp; Per-Track Waveform Trim</b> — One-click translation into any of the 14 UI languages · Custom Start/End markers saved per track</sub>
+      <sub><b>Live Translation &amp; Per-Track Trim</b> — One-click lyrics translation (14 languages) &amp; waveform trim</sub>
     </td>
   </tr>
   <tr>
@@ -90,31 +89,21 @@ Real-time Radio FM DSP, 20-band EQ, synced & translated lyrics, true shuffle, pe
 
 ## Installation
 
-### Option 1 — From Release ZIP
-1. Download and unzip `cloudFM-SoundCloud.zip`.
+### Option 1 — From Release ZIP (Recommended)
+1. Download and unzip `cloudFM-SoundCloud.zip` from the [Latest Release](https://github.com/ysn-e2k/cloudFM/releases/latest).
 2. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`).
 3. Enable **Developer mode** in the top-right corner.
 4. Click **Load unpacked** and select the extracted `cloudFM-SoundCloud` folder.
 5. Open [soundcloud.com](https://soundcloud.com) and click **cloudFM** in the top bar (or the extension icon).
 
-### Option 2 — From Source
+### Option 2 — Build From Source
 ```bash
 git clone https://github.com/ysn-e2k/cloudFM.git
 cd cloudFM
+python build_ext.py
 ```
-Then load the `extension/` folder via **Load unpacked** in `chrome://extensions`.
-
----
-
-## Building From Source
-
-All extension source files live in `extension-source/`. To rebuild `extension/` and `cloudFM-SoundCloud.zip`:
-
-```bash
-python extension-source/build_ext.py
-```
-
-Requires **Python 3** (standard library only, no external dependencies).
+Requires **Python 3** (standard library only, no external dependencies).  
+Then load the generated `extension/` folder via **Load unpacked** in `chrome://extensions`.
 
 ---
 
@@ -123,3 +112,5 @@ Requires **Python 3** (standard library only, no external dependencies).
 - All audio DSP, presets, trims, queue state, and settings run **100% locally** in your browser.
 - External requests are made only when looking up lyrics (LRCLIB, Genius, NetEase, KuGou, Lyrics.ovh), translating lyrics on demand, or fetching optional BPM metadata (Deezer, SongBPM).
 - No analytics, no tracking, no external account required.
+
+See [PRIVACY.md](PRIVACY.md) for the full privacy policy.

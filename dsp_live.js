@@ -34,3 +34,35 @@ class LivePlatter extends AudioWorkletProcessor {
 }
 const clampStep = (d, k) => (d > k ? k : d < -k ? -k : d);
 registerProcessor('platter-live', LivePlatter);
+
+// ====== Sonde mono pré-DSP pour détection IA Fakeprint (0 % CPU quand inactif) ======
+class AiSpy extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.on = false; this.tok = 0; this.buf = new Float32Array(4096); this.pos = 0;
+    this.port.onmessage = ({ data: d }) => {
+      if (!d) return;
+      this.on = !!d.on;
+      if (d.tok != null) { this.tok = d.tok; this.pos = 0; }
+      if (!this.on) this.pos = 0;
+    };
+  }
+  process(inp) {
+    if (!this.on) return true;
+    const I = inp[0]; if (!I || !I[0]) return true;
+    const l = I[0], r = I[1] || l, n = l.length;
+    let p = this.pos, b = this.buf;
+    for (let i = 0; i < n; i++) {
+      b[p++] = 0.5 * (l[i] + r[i]);
+      if (p >= 4096) {
+        const out = b;
+        b = this.buf = new Float32Array(4096);
+        p = 0;
+        this.port.postMessage({ tok: this.tok, pcm: out }, [out.buffer]);
+      }
+    }
+    this.pos = p;
+    return true;
+  }
+}
+registerProcessor('cloudfm-aispy', AiSpy);

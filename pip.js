@@ -6,13 +6,19 @@
     return;
   }
 
-  const MIN_W = 320, MIN_H = 240, MAX_W = 560, MAX_H = 780, PAD = 8;
+  const MIN_W = 320, MIN_H = 240, MAX_W = 560, MAX_H = 906, PAD = 7, SNAP = 26;
+  /* place réellement visible : sans la barre de défilement de la page, pour que le bord droit touche presque la barre */
+  const view = () => {
+    const r = document.compatMode === 'BackCompat' && document.body ? document.body : document.documentElement;
+    const iw = window.innerWidth || 1280, ih = window.innerHeight || 720, cw = r && r.clientWidth, ch = r && r.clientHeight;
+    return { vw: cw > iw - 40 && cw <= iw ? cw : iw, vh: ch > ih - 40 && ch <= ih ? ch : ih };
+  };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const EXT_ORIGIN = chrome.runtime.getURL('').replace(/\/+$/, '');
 
   let host = null, box = null, frame = null, grip = null, rsz = null;
   let rect = { x: null, y: null, w: 400, h: 560 };
-  let theme = 'dark', rtl = false, activeMode = null;
+  let theme = 'dark', rtl = false, ultra = false, activeMode = null;
 
   const SHELL_CSS = `
 :host{all:initial}
@@ -66,11 +72,22 @@
   border:1px solid #6ec8ff;
   box-shadow:0 0 28px -4px rgba(105,200,255,.45),inset 0 0 18px rgba(105,200,255,.16);
 }
+.pip.lace{
+  background:#fff6fa;border-radius:18px;
+  border:1.5px solid #c2648c;
+  box-shadow:0 0 0 4px #ffe3ed,0 0 0 5.5px #c2648c,0 22px 54px -14px rgba(122,47,82,.6);
+}
+.pip.persona5{
+  background:#0a0a0a;border-radius:0;
+  border:3px solid #ffffff;
+  box-shadow:0 0 0 3px #0a0a0a,10px 11px 0 2px #e60012;
+}
 .pip iframe{
   display:block;width:100%;height:100%;border:0;margin:0;padding:0;
   background:transparent;color-scheme:normal;
 }
 .pip.busy iframe{pointer-events:none}
+.pip.ultra,.pip.ultra *{animation:none!important;transition:none!important}
 .grip{
   position:absolute;top:0;left:26px;right:0;height:24px;
   border:0;border-radius:0;padding:0;margin:0;
@@ -103,6 +120,14 @@
 .pip.holo .grip{color:#7cd0ff}
 .pip.holo .grip:hover{color:#e6f8ff;background:rgba(110,205,255,.14)}
 .pip.holo .grip:active,.pip.holo.drag .grip{color:#fff;background:rgba(110,205,255,.26)}
+.pip.lace .grip{color:#6b2747}
+.pip.lace .grip:hover{background:rgba(255,255,255,.7)}
+.pip.lace .grip:active,.pip.lace.drag .grip{color:#d6457f;background:#fff}
+.pip.lace .rsz{color:#6b2747}
+.pip.lace .rsz:hover,.pip.lace .rsz:active,.pip.lace.resizing .rsz{color:#d6457f;background:rgba(255,255,255,.8)}
+.pip.persona5 .grip{color:#fff}
+.pip.persona5 .grip:hover{color:#e9ffdc;background:rgba(0,0,0,.32)}
+.pip.persona5 .grip:active,.pip.persona5.drag .grip{color:#fff;background:#0a0a0a}
 .rsz{
   position:absolute;top:0;left:0;width:26px;height:24px;box-sizing:border-box;
   border:0;border-radius:0;padding:2px 0 0 2px;margin:0;
@@ -134,21 +159,24 @@
 .pip.glass .rsz:hover,.pip.glass .rsz:active,.pip.glass.resizing .rsz{color:#fff;background:rgba(255,255,255,.16)}
 .pip.holo .rsz{color:#7cd0ff}
 .pip.holo .rsz:hover,.pip.holo .rsz:active,.pip.holo.resizing .rsz{color:#fff;background:rgba(110,205,255,.24)}
+.pip.persona5 .rsz{color:#fff}
+.pip.persona5 .rsz:hover{color:#e9ffdc;background:rgba(0,0,0,.32)}
+.pip.persona5 .rsz:active,.pip.persona5.resizing .rsz{color:#fff;background:#0a0a0a}
 .pip.rtl .grip{left:0;right:26px}
 .pip.rtl .rsz{left:auto;right:0;padding:2px 2px 0 0;cursor:nesw-resize}
 .pip.rtl .rsz svg{transform:none}
 `;
 
   function clampRect(r) {
-    const vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+    const { vw, vh } = view();
     const maxW = Math.max(MIN_W, Math.min(MAX_W, vw - PAD * 2));
     const maxH = Math.max(MIN_H, Math.min(MAX_H, vh - PAD * 2));
     const w = Math.round(clamp(r.w || 400, MIN_W, maxW));
     const h = Math.round(clamp(r.h || 560, MIN_H, maxH));
-    const defX = Math.max(PAD, vw - w - 18);
-    const defY = Math.max(PAD, vh - h - 18);
-    const x = Math.round(clamp(r.x == null ? defX : r.x, PAD, Math.max(PAD, vw - w - PAD)));
-    const y = Math.round(clamp(r.y == null ? defY : r.y, PAD, Math.max(PAD, vh - h - PAD)));
+    const mx = Math.max(PAD, vw - w - PAD), my = Math.max(PAD, vh - h - PAD);
+    /* tout près d'un bord : collé au bord */
+    const snap = (v, m) => (v == null || v > m - SNAP ? m : v < PAD + SNAP ? PAD : Math.round(v));
+    const x = snap(r.x, mx), y = snap(r.y, my);
     return { x, y, w, h };
   }
 
@@ -164,11 +192,11 @@
     try { chrome.runtime.sendMessage({ __cf: 'pipBounds', rect }); } catch (e) {}
   }
 
-  const PIP_THEMES = ['light', 'y2k', 'fleur', 'win95', 'cyber', 'matrix', 'glass', 'holo'];
+  const PIP_THEMES = ['light', 'y2k', 'fleur', 'win95', 'cyber', 'matrix', 'glass', 'holo', 'persona5', 'lace'];
   function applyAppearance() {
     if (!box) return;
     for (const c of PIP_THEMES) box.classList.toggle(c, theme === c);
-    box.classList.toggle('rtl', rtl);
+    box.classList.toggle('rtl', rtl); box.classList.toggle('ultra', ultra);
   }
 
   function mount(initRect) {
@@ -223,7 +251,7 @@
     });
     grip.addEventListener('pointermove', e => {
       if (!dg) return;
-      const vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+      const { vw, vh } = view();
       const nx = Math.round(clamp(dg.x0 + (e.clientX - dg.mx0), PAD, Math.max(PAD, vw - rect.w - PAD)));
       const ny = Math.round(clamp(dg.y0 + (e.clientY - dg.my0), PAD, Math.max(PAD, vh - rect.h - PAD)));
       if (nx !== rect.x || ny !== rect.y) {
@@ -235,6 +263,7 @@
       if (!dg) return;
       dg = null; activeMode = null;
       box.classList.remove('busy', 'drag');
+      applyRect(rect);
       saveBounds();
     };
     grip.addEventListener('pointerup', endDrag);
@@ -252,21 +281,21 @@
     });
     rsz.addEventListener('pointermove', e => {
       if (!rz) return;
-      const vw = window.innerWidth || 1280;
+      const { vw, vh } = view();
       const dx = e.clientX - rz.mx0, dy = e.clientY - rz.my0;
       const bottomEdge = rz.y0 + rz.h0;
-      const maxH = Math.max(MIN_H, Math.min(MAX_H, bottomEdge - PAD));
+      const maxH = Math.max(MIN_H, Math.min(MAX_H, vh - PAD * 2));
       const nh = Math.round(clamp(rz.h0 - dy, MIN_H, maxH));
-      const ny = bottomEdge - nh;
+      const ny = Math.max(PAD, bottomEdge - nh); // arrivé en haut, la fenêtre continue de grandir vers le bas
       let nx = rz.x0, nw;
       if (rz.isRtl) {
         const maxW = Math.max(MIN_W, Math.min(MAX_W, vw - rz.x0 - PAD));
         nw = Math.round(clamp(rz.w0 + dx, MIN_W, maxW));
       } else {
         const rightEdge = rz.x0 + rz.w0;
-        const maxW = Math.max(MIN_W, Math.min(MAX_W, rightEdge - PAD));
+        const maxW = Math.max(MIN_W, Math.min(MAX_W, vw - PAD * 2));
         nw = Math.round(clamp(rz.w0 - dx, MIN_W, maxW));
-        nx = rightEdge - nw;
+        nx = Math.max(PAD, rightEdge - nw);
       }
       if (nw !== rect.w || nh !== rect.h || nx !== rect.x || ny !== rect.y) {
         rect.x = nx; rect.y = ny; rect.w = nw; rect.h = nh;
@@ -306,7 +335,7 @@
     if (!d || d.__cfPip == null) return;
     if (d.__cfPip === 'meta') {
       theme = PIP_THEMES.includes(d.theme) ? d.theme : 'dark';
-      rtl = !!d.rtl;
+      rtl = !!d.rtl; ultra = !!d.ultra;
       applyAppearance();
     } else if (d.__cfPip === 'close') {
       unmount();

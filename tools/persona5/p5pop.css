@@ -1,0 +1,114 @@
+/* ==========================================================================
+   THÈME PERSONA 5 — POPUP & FLOATING PiP (même langage que la fenêtre)
+   ========================================================================== */
+@@SHARED@@
+html.persona5 body,html.persona5 .app{background:var(--p5-scene) 0 0/100% 184px no-repeat,#0a0a0a;color:#fff;font-family:var(--p5-f)}
+html.persona5.pip body,html.persona5.pip .app{background-size:100% 204px}
+html.persona5 .app.ly-full{background:#0a0a0a}
+html.persona5 .top{background:none;border:0}
+html.persona5 .logo-mark{display:block;width:27px;height:19px;overflow:visible;transform:translateY(-1px) rotate(-7deg)}
+html.persona5 .logo-mark path{fill:#fff;stroke:#0a0a0a;stroke-width:5;stroke-linejoin:round;paint-order:stroke}
+html.persona5 .logo-mark g{fill:#e60012}
+html.persona5 .brand .word{font-size:21px;font-style:normal;letter-spacing:0;transform:rotate(-3deg)}
+html.persona5 .seg{height:28px;align-items:center;padding:0 4px;gap:0;border:0;border-radius:0;background:#fff;clip-path:polygon(3% 0,100% 7%,96.5% 100%,0 91%)}
+html.persona5 .seg button{height:18px;padding:0 6px;border:0;border-radius:0;background:#0a0a0a;color:#fff;font:900 9px/1 var(--p5-f)}
+html.persona5 .seg button:hover{color:#ff4252}
+html.persona5 .seg button.on,html.persona5 .seg button.radio.on{height:26px;background:none;color:#0a0a0a;font-size:12.5px;transform:rotate(-2deg)}
+html.persona5 .top .ib{border-radius:50%;width:27px;height:27px;background:#0a0a0a;border:2px solid #fff;color:#fff}
+html.persona5 .top .ib svg{width:13px;height:13px;stroke-width:2.4}
+html.persona5 .top .ib:hover,html.persona5 .top .pip-btn.on{background:#fff;color:#0a0a0a}
+html.persona5 .deck{position:relative;z-index:6;isolation:isolate;margin:2px 9px 6px;padding:14px 18px 13px 17px;background:none;max-height:136px}
+html.persona5 .deck::before,html.persona5 .deck::after{content:"";position:absolute;z-index:-1;pointer-events:none}
+html.persona5 .deck::before{inset:0;background:#fff;clip-path:polygon(0 6%,41% 0,99% 4%,100% 90%,63% 97%,1.4% 100%)}
+html.persona5 .deck::after{inset:3px 3.5px;background:#0a0a0a;clip-path:polygon(0 6%,41% 0,99% 4%,100% 90%,63% 97%,1.4% 100%)}
+html.persona5 .app.ly-full .deck{margin:0}
+html.persona5 .artbox{width:50px;height:50px;border-radius:0;box-shadow:none;clip-path:polygon(0 5%,94% 0,100% 95%,7% 100%)}
+html.persona5 .tag{padding:3.5px 8px 3.5px 6px;background:#fff;color:#0a0a0a;font:900 8.5px/1 var(--p5-f);letter-spacing:.04em;transform:rotate(-2deg);clip-path:polygon(0 12%,97% 0,100% 90%,4% 100%)}
+html.persona5 .tag .tag-ico{color:#e60012}
+html.persona5 .title{color:#fff;font-size:15px;font-weight:900}
+html.persona5 .title:hover{color:#ff4252}
+html.persona5 .artist{color:#d2d2d2;font-weight:800}
+html.persona5 .artist:hover{color:#fff}
+html.persona5 .tm{font:italic 900 11.5px/1 var(--p5-f);color:#fff}
+html.persona5 .ttrack input{--accent:var(--p5-hp);--trk:#3a3a3a}
+html.persona5 .ctrls .ib{width:27px;border-radius:0;background:none;color:#fff}
+html.persona5 .ctrls .ib svg{stroke-width:3}
+html.persona5 .ctrls .ib:hover{color:#ff4252;background:none;transform:scale(1.15) rotate(-6deg)}
+html.persona5 .ctrls .rep-btn.on{height:22px;color:#0a0a0a;background:var(--p5-hp);clip-path:polygon(6% 0,100% 10%,92% 100%,0 88%)}
+html.persona5 .play{position:relative;isolation:isolate;width:44px;height:34px;margin:0 2px;border-radius:0;background:#fff;color:#fff;box-shadow:none;clip-path:polygon(9% 6%,96% 0,100% 82%,52% 90%,0 100%)}
+html.persona5 .play::before{content:"";position:absolute;inset:3px;z-index:-1;background:#e60012;clip-path:polygon(9% 6%,96% 0,100% 82%,52% 90%,0 100%)}
+html.persona5 .play:hover{filter:none;transform:scale(1.08) rotate(-4deg)}
+html.persona5 .vol-btn{color:#fff}
+html.persona5 .vol-btn:hover,html.persona5 .vol-wrap.open .vol-btn{color:var(--p5-sp)}
+html.persona5 .vol-pop{border-radius:0;background:#0a0a0a;border:2.5px solid transparent}
+html.persona5 .vol-wrap.open .vol-pop,html.persona5 .vol-wrap:focus-within .vol-pop{border-color:#fff}
+html.persona5 .vol-arrow{display:none}
+html.persona5 .vol-fill{background:var(--p5-sp)}
+html.persona5 .vol-knob{width:20px;height:20px;border:0;border-radius:0;background:@@STARTHUMB@@ center/contain no-repeat}
+html.persona5 .tabs{position:relative;z-index:5;isolation:isolate;height:44px;padding:0 16px;align-items:center;justify-content:space-around;background:none;border:0}
+html.persona5 .tabs::before{content:"";position:absolute;inset:-5px 0 0;z-index:-2;background:#fff;clip-path:polygon(0 17%,41% 4%,100% 12%,100% 100%,0 100%)}
+html.persona5 .tabs::after{content:"";position:absolute;inset:-2px 0 0;z-index:-1;background:#e60012;clip-path:polygon(0 17%,41% 4%,100% 12%,100% 90%,55% 100%,0 92%)}
+html.persona5 .tabs button{flex:0 0 auto;height:36px;padding:0 6px;color:#fff;font-size:calc(17px*var(--tk,1));isolation:isolate}
+html.persona5 .tabs button:hover:not(.on) .rn i{color:var(--p5-mint)}
+html.persona5 .tabs button.on{font-size:calc(20px*var(--tk,1))}
+html.persona5 .tabs button.on::before,html.persona5 .tabs button.on::after{content:"";position:absolute;left:auto;height:auto;border-radius:0;z-index:-1;pointer-events:none}
+html.persona5 .tabs button.on::before{inset:-3px -11px -1px -7px;background:var(--p5-cyan);clip-path:polygon(4% 34%,58% 12%,100% 0,90% 62%,38% 88%,0 100%);animation:p5ShA .54s steps(1,end) infinite}
+html.persona5 .tabs button.on::after{inset:1px -5px 1px -6px;background:#0a0a0a;clip-path:polygon(0 8%,97% 14%,100% 80%,7% 100%);animation:p5ShB .54s steps(1,end) infinite}
+html.persona5 .tabs button.on .rn i{color:var(--p5-mint);animation:p5Flash .26s steps(1,end) both;animation-delay:calc(var(--n)*22ms)}
+html.persona5 .tabs button.on .rn .r3{background:var(--p5-mint);color:#0a0a0a;animation:none}
+html.persona5 .tabs button.on .rnw{animation:p5Pop .16s steps(4,end) both}
+html.persona5 .app.ly-full .tabs::before,html.persona5 .app.ly-full .tabs::after{display:none}
+html.persona5 #v-f,html.persona5 #v-r{background:linear-gradient(101deg,rgba(201,201,201,.13) 0 9%,transparent 9.2%),linear-gradient(281deg,#7c0008 0 4%,transparent 4.2%),#0a0a0a}
+html.persona5 .qrow{border:0;border-radius:0;transition:none}
+html.persona5 .qrow .cov{width:38px;height:38px;border-radius:0;clip-path:polygon(0 5%,94% 0,100% 95%,7% 100%)}
+html.persona5 .qrow .rt b{color:#fff;font-size:13px;font-weight:800}
+html.persona5 .qrow .rt i{color:#a9a9a9;font-weight:600}
+html.persona5 .qrow .rd{min-width:38px;padding:4px 9px 4px 8px;box-sizing:border-box;text-align:center;background:#fff;color:#0a0a0a;font:var(--p5-num);clip-path:polygon(9% 0,100% 7%,92% 100%,0 91%)}
+html.persona5 .qrow:hover{background:linear-gradient(90deg,#8d0009,#5c0006);clip-path:polygon(0 9%,99% 2%,100% 90%,1.5% 97%)}
+html.persona5 .qrow.past .rt b{color:#8b8b8b}
+html.persona5 .qrow.past .rt i{color:#6b6b6b}
+html.persona5 .qrow.past .rd{background:#6e6e6e}
+html.persona5 .qrow.cur,html.persona5 .qrow.cur:hover{border:0;background:linear-gradient(99deg,#e60012 0 93.5%,var(--p5-cyan) 93.8%);clip-path:polygon(0 13%,48% 5%,100% 0,97.6% 84%,40% 93%,1.4% 100%)}
+html.persona5 .qrow.cur .rt b{font-weight:900}
+html.persona5 .qrow.cur .rt i{color:#ffd3d6}
+html.persona5 .qrow.cur .rd{margin-inline-end:18px}
+html.persona5 .qrow.cur .eq4 i{background:#fff;border-radius:0}
+@supports (animation-timeline:view()){html.persona5 .app:not(.rm) .qrow{animation:p5Lean linear both;animation-timeline:view(y)}}
+html.persona5 #v-l{background:var(--p5-ink) center/cover no-repeat,#8d0009}
+html.persona5 .ly-exp,html.persona5 .ly-exp:hover{background:#0a0a0a;border:0;color:#fff}
+html.persona5 .ln{color:rgba(255,255,255,.86);font-weight:900}
+html.persona5 .ln.past{color:rgba(20,0,2,.7)}
+html.persona5 .ln.on{position:relative;isolation:isolate;color:#fff}
+html.persona5 .lyin:not(.plain) .ln.on::before,html.persona5 .lyin:not(.plain) .ln.on::after{content:"";position:absolute;pointer-events:none}
+html.persona5 .lyin:not(.plain) .ln.on::before{inset:0 -8px 0 -11px;z-index:-2;background:#fff;clip-path:polygon(1.6% 6%,38% 0,99% 5%,100% 88%,60% 95%,0 100%)}
+html.persona5 .lyin:not(.plain) .ln.on::after{inset:3px -5px 3px -7.5px;z-index:-1;background:#0a0a0a;clip-path:polygon(1.6% 6%,38% 0,99% 5%,100% 88%,60% 95%,0 100%)}
+html.persona5 .lyin.plain .ln{color:#fff;font-weight:700}
+html.persona5 .lycred,html.persona5 .lymsg{color:#ffe1e3}
+html.persona5 .lymsg b{color:#fff;font-weight:900;font-size:16px}
+html.persona5 .srow label{font-weight:800;color:#fff}
+html.persona5 .srow .val{padding:3px 8px;background:#fff;color:#0a0a0a;font:var(--p5-num);text-align:center;clip-path:polygon(7% 0,100% 6%,94% 100%,0 92%)}
+html.persona5 .srow{grid-template-columns:88px 1fr 64px}
+html.persona5 .srow.bi .rng-w::before{background:#fff;height:13px;margin-top:-6.5px}
+html.persona5 input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:0;border:1.5px solid #fff;box-sizing:border-box}
+html.persona5 input[type=range]::-moz-range-track{height:4px;border-radius:0;outline:1.5px solid #fff}
+html.persona5 input[type=range]::-webkit-slider-thumb{width:19px;height:19px;margin-top:-7.5px;border-radius:0;box-shadow:none;background:@@STARTHUMB@@ center/contain no-repeat}
+html.persona5 input[type=range]::-moz-range-thumb{width:19px;height:19px;border:0;border-radius:0;box-shadow:none;background:@@STARTHUMB@@ center/contain no-repeat}
+html.persona5 input[type=range].thumb-on::-webkit-slider-thumb{transform:scale(1.2) rotate(20deg);box-shadow:none}
+html.persona5 .r-off{border:0;border-radius:0;background:#e60012;color:#fff;font-weight:900;clip-path:polygon(0 0,100% 6%,99% 100%,.8% 92%)}
+html.persona5 .r-foot{border-top:2px solid #fff}
+html.persona5 .lk{color:#fff;font-weight:900;text-decoration:underline;text-decoration-color:#e60012;text-decoration-thickness:2.5px;text-underline-offset:3px}
+html.persona5 .r-off .lk{text-decoration-color:#0a0a0a}
+html.persona5 .pill,html.persona5 .cta,html.persona5 .q-jump{border:0;border-radius:0;background:#fff;color:#0a0a0a;font-weight:900;box-shadow:none;clip-path:polygon(3% 0,100% 6%,97% 100%,0 93%)}
+html.persona5 .pill.on,html.persona5 .pill:hover,html.persona5 .cta,html.persona5 .q-jump:hover{background:#e60012;color:#fff;filter:none}
+html.persona5 .empty-sc h2{font-size:26px}
+html.persona5 .empty-sc p{color:#d2d2d2;font-weight:700}
+html.persona5 .e-ico{width:74px;height:74px;border:0;border-radius:50%;background:var(--p5-star) center/cover}
+html.persona5 .e-ico path{fill:#e60012}
+html.persona5 .e-ico g{fill:#fff}
+html.persona5 .pop-toast{border:0;border-radius:0;background:#fff;color:#0a0a0a;font-weight:900;box-shadow:none;clip-path:polygon(0 9%,98.6% 0,100% 88%,1.6% 100%)}
+html.persona5 .scr{scrollbar-width:auto;scrollbar-color:auto;overflow-x:hidden}
+html.persona5 .scr::-webkit-scrollbar{width:9px}
+html.persona5 .scr::-webkit-scrollbar-button{display:none}
+html.persona5 .scr::-webkit-scrollbar-thumb{border-radius:0;background:#fff;border:2px solid #0a0a0a}
+html.persona5 .lybox.scr::-webkit-scrollbar-thumb{background:transparent;border-color:transparent}
+html.persona5 .lyview:hover .lybox.scr::-webkit-scrollbar-thumb,html.persona5 .lybox.scr:hover::-webkit-scrollbar-thumb{background:#fff;border:2px solid #0a0a0a;border-radius:0;background-clip:border-box}

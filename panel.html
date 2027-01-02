@@ -5,7 +5,7 @@
         <path d="M14.5 4.5h5v5M9.5 19.5h-5v-5M19.5 4.5 4.5 19.5"/>
       </svg>
     </button>
-    <button class="drag-grip" id="dragHandle" type="button" aria-label="Déplacer">
+    <button class="drag-grip" id="dragHandle" type="button" aria-label="Move">
       <svg viewBox="0 0 24 12" width="22" height="11" fill="currentColor" aria-hidden="true">
         <circle cx="5" cy="3.5" r="1.5"/><circle cx="12" cy="3.5" r="1.5"/><circle cx="19" cy="3.5" r="1.5"/>
         <circle cx="5" cy="8.5" r="1.5"/><circle cx="12" cy="8.5" r="1.5"/><circle cx="19" cy="8.5" r="1.5"/>
@@ -22,11 +22,11 @@
         </svg>
         <div class="word">cloud<b>FM</b></div>
       </div>
-      <button class="ib set-btn" id="settingsBtn" type="button" aria-label="Paramètres" aria-expanded="false">
+      <button class="ib set-btn" id="settingsBtn" type="button" data-ia="settings" aria-label="Settings" aria-expanded="false">
         <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </div>
-    <button class="ib" id="closeBtn" type="button" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <button class="ib" id="closeBtn" type="button" data-ia="close" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </header>
   <div class="deck">
     <div class="vinyl-clip">
@@ -155,10 +155,10 @@
       </div>
       <div class="krow" id="knobs"></div>
       <div class="ksliders" id="knobSliders" hidden></div>
-      <div class="vrow bi"><div class="lab" data-i="speed">Vitesse</div><div class="rng-w"><input type="range" id="speed" min="-15" max="15" step="0.1" aria-label="Vitesse"></div><div class="val" id="speedVal"></div></div>
-      <div class="vrow"><div class="lab" data-i="reverb">Réverb</div><div class="rng-w"><input type="range" id="reverb" min="0" max="100" step="1" aria-label="Réverb"></div><div class="val" id="reverbVal"></div></div>
-      <div class="vrow"><div class="lab" data-i="muffle">Étouffé</div><div class="rng-w"><input type="range" id="muffle" min="0" max="100" step="1" aria-label="Muffle"></div><div class="val" id="muffleVal"></div></div>
-      <div class="vrow"><div class="lab" data-i="voice">Voix studio</div><div class="rng-w"><input type="range" id="voice" min="0" max="100" step="1" aria-label="Voix studio"></div><div class="val" id="voiceVal"></div></div>
+      <div class="vrow bi"><div class="lab" data-i="speed">Vitesse</div><div class="rng-w"><input type="range" id="speed" min="-15" max="15" step="0.1" data-ia="speed" aria-label="Speed"></div><div class="val" id="speedVal"></div></div>
+      <div class="vrow"><div class="lab" data-i="reverb">Réverb</div><div class="rng-w"><input type="range" id="reverb" min="0" max="100" step="1" data-ia="reverb" aria-label="Reverb"></div><div class="val" id="reverbVal"></div></div>
+      <div class="vrow"><div class="lab" data-i="muffle">Étouffé</div><div class="rng-w"><input type="range" id="muffle" min="0" max="100" step="1" data-ia="muffle" aria-label="Muffle"></div><div class="val" id="muffleVal"></div></div>
+      <div class="vrow"><div class="lab" data-i="voice">Voix studio</div><div class="rng-w"><input type="range" id="voice" min="0" max="100" step="1" data-ia="voice" aria-label="Studio voice"></div><div class="val" id="voiceVal"></div></div>
       <div class="vrow b2"><button class="pill" id="deepBtn" type="button" aria-pressed="false" data-i="deep">Voix profonde</button><button class="reset" id="resetBtn" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.2h4.2"/></svg><span data-i="reset">Réinitialiser</span></button></div>
       <div class="pin">
         <div id="lvlBlock">
@@ -180,11 +180,12 @@
   <!-- Panneau Paramètres (Langue en tout premier avec icône monde) -->
   <div class="view scr set-view" id="v-s" hidden>
     <div class="set-hd">
+      <button class="set-bk" id="setBack" type="button" data-it="back" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 4.4 7.8 12l7.6 7.6"/></svg></button>
       <h3 data-i="settings">Paramètres</h3>
-      <button class="lk" id="setBack" type="button" data-i="back">Retour</button>
     </div>
 
-    <div class="set-sec">
+    <section class="set-sec">
+      <h4 class="set-cat"><svg class="i globe-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9.2M18.8 7H20M4 17h1.2M10.8 17H20"/><circle cx="16" cy="7" r="2.8"/><circle cx="8" cy="17" r="2.8"/></svg><span data-i="catGen">Général</span></h4>
       <div class="set-row">
         <div class="set-lang-l">
           <svg class="i globe-i" viewBox="0 0 24 24" aria-hidden="true">
@@ -194,7 +195,7 @@
           </svg>
           <b data-i="lang">Langue</b>
         </div>
-        <select class="tin lang-sel" id="langSel" aria-label="Language"></select>
+        <select class="tin lang-sel" id="langSel" data-ia="lang" aria-label="Language"></select>
       </div>
       <div class="set-row">
         <div class="set-lang-l">
@@ -206,7 +207,7 @@
           </svg>
           <b data-i="theme">Thème</b>
         </div>
-        <select class="tin lang-sel" id="themeSel" aria-label="Theme">
+        <select class="tin lang-sel" id="themeSel" data-ia="theme" aria-label="Theme">
           <option value="auto" data-i="thAuto">Auto</option>
           <option value="y2k">SoftSignal Y2K</option>
           <option value="fleur">Le FLEUR* Pastel</option>
@@ -215,33 +216,18 @@
           <option value="matrix">Animatrix</option>
           <option value="glass">Liquid Glass</option>
           <option value="holo">Hologram HUD</option>
+          <option value="persona5">Persona 5</option>
+          <option value="lace">Sweet Lace</option>
         </select>
       </div>
-    </div>
-
-    <div class="set-sec">
-      <div class="set-row master">
-        <div class="set-txt"><b data-i="reduceMotion">Réduire les animations</b><span data-i="reduceMotionSub">Coupe toutes les animations</span></div>
-        <button class="sw" id="setRM" role="switch" type="button" aria-checked="false"></button>
-      </div>
-      <div class="set-sub" id="rmGroup">
-        <div class="set-row"><div class="set-txt"><b data-i="noSpin">Rotation du disque OFF</b><span data-i="noSpinSub">Disque fixe</span></div><button class="sw" id="setNoSpin" role="switch" type="button" aria-checked="false"></button></div>
-        <div class="set-row"><div class="set-txt"><b data-i="smoothLy">Paroles fluides</b><span data-i="smoothLySub">Défilement fluide</span></div><button class="sw" id="setSmoothLy" role="switch" type="button" aria-checked="true"></button></div>
-        <div class="set-row"><div class="set-txt"><b data-i="showLvl">Niveau de sortie</b><span data-i="showLvlSub">Vumètre G/D</span></div><button class="sw" id="setShowLvl" role="switch" type="button" aria-checked="true"></button></div>
-        <div class="set-row"><div class="set-txt"><b data-i="showGR">Réduction de gain</b><span data-i="showGRSub">6 barres en direct</span></div><button class="sw" id="setShowGR" role="switch" type="button" aria-checked="true"></button></div>
-      </div>
-    </div>
-
-    <div class="set-sec">
       <div class="set-row">
-        <div class="set-txt"><b data-i="lowOp">Opacité hors survol</b><span data-i="lowOpSub">Discret sans souris</span></div>
-        <button class="sw" id="setLowOp" role="switch" type="button" aria-checked="false"></button>
+        <div class="set-txt"><b data-i="smartS">Recherche intelligente</b><span data-i="smartSSub">Retrouve le bon titre malgré les fautes</span></div>
+        <button class="sw" id="setSmart" role="switch" type="button" aria-checked="true"></button>
       </div>
-      <div class="set-op" id="idleOpRow" hidden>
-        <label for="idleOpRng" data-i="opLabel">Opacité</label>
-        <div class="rng-w"><input type="range" id="idleOpRng" min="0" max="90" step="1"></div>
-        <span class="val" id="idleOpVal">30 %</span>
-      </div>
+    </section>
+
+    <section class="set-sec">
+      <h4 class="set-cat"><svg class="i globe-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M10 8.4v7.2l5.8-3.6L10 8.4Z"/></svg><span data-i="catPlay">Lecture</span></h4>
       <div class="set-row">
         <div class="set-txt"><b data-i="fade">Transition en fondu</b><span data-i="fadeSub">Fondu entre titres</span></div>
         <button class="sw" id="setFade" role="switch" type="button" aria-checked="false"></button>
@@ -252,8 +238,52 @@
         <span class="val" id="fadeSecVal">3,0 s</span>
       </div>
       <div class="set-row">
-        <div class="set-txt"><b data-i="noScratch">Désactiver le scratch</b><span data-i="noScratchSub">Bloque le disque</span></div>
-        <button class="sw" id="setNoScratch" role="switch" type="button" aria-checked="false"></button>
+        <div class="set-txt"><b data-i="loDurTitle">Fréquence « Moins souvent »</b><span data-i="loDurSub">Durée avant de revoir titre/artiste</span></div>
+        <select class="tin lo-sel" id="loDurSel" aria-label="Less often duration">
+          <option value="1" data-i="loD1">1 jour</option>
+          <option value="3" data-i="loD3">3 jours</option>
+          <option value="7" data-i="loW1">1 semaine</option>
+          <option value="14" data-i="loW2">2 semaines</option>
+          <option value="21" data-i="loW3">3 semaines</option>
+          <option value="30" data-i="loM1">1 mois</option>
+          <option value="60" data-i="loM2">2 mois</option>
+          <option value="90" data-i="loM3">3 mois</option>
+          <option value="120" data-i="loM4">4 mois</option>
+          <option value="150" data-i="loM5">5 mois</option>
+          <option value="180" data-i="loM6">6 mois</option>
+          <option value="365" data-i="loY1">1 an</option>
+          <option value="custom" data-i="loCustom">Personnalisé</option>
+        </select>
+      </div>
+      <div class="lo-custom" id="loCustomRow" hidden>
+        <label for="loCustomDays" data-i="loCustom">Personnalisé</label>
+        <div class="lo-cust-in">
+          <input class="tin" id="loCustomDays" type="number" min="1" max="3650" step="1" value="30">
+          <span data-i="loDays">jours</span>
+        </div>
+      </div>
+      <div class="lo-man" id="loManageRow" hidden>
+        <div class="lo-man-hd">
+          <span id="loCountTxt">0</span>
+          <div class="lo-man-a">
+            <button class="lk" id="loToggleList" type="button" data-i="loManage">Masqués</button>
+            <button class="lk lo-clr" id="loClearAll" type="button" data-i="loClearAll">Tout réafficher</button>
+          </div>
+        </div>
+        <div class="lo-list" id="loList" hidden></div>
+      </div>
+    </section>
+
+    <section class="set-sec">
+      <h4 class="set-cat"><svg class="i globe-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.4"/><path d="M12 13V8.2M4.2 5.6l1.5 1.3M19.8 5.6l-1.5 1.3M12 2.4v2"/></svg><span data-i="catUi">Interface et commandes</span></h4>
+      <div class="set-row">
+        <div class="set-txt"><b data-i="lowOp">Opacité hors survol</b><span data-i="lowOpSub">Discret sans souris</span></div>
+        <button class="sw" id="setLowOp" role="switch" type="button" aria-checked="false"></button>
+      </div>
+      <div class="set-op" id="idleOpRow" hidden>
+        <label for="idleOpRng" data-i="opLabel">Opacité</label>
+        <div class="rng-w"><input type="range" id="idleOpRng" min="0" max="90" step="1"></div>
+        <span class="val" id="idleOpVal">30 %</span>
       </div>
       <div class="set-row">
         <div class="set-txt"><b data-i="knobs">Control knobs</b><span data-i="knobsSub">Sliders si désactivé</span></div>
@@ -264,24 +294,40 @@
         <button class="sw" id="setWheel" role="switch" type="button" aria-checked="true"></button>
       </div>
       <div class="set-row">
-        <div class="set-txt"><b data-i="bpmSet">Afficher le BPM</b><span data-i="bpmSub">À côté du titre</span></div>
-        <button class="sw" id="setBpm" role="switch" type="button" aria-checked="false"></button>
+        <div class="set-txt"><b data-i="noScratch">Désactiver le scratch</b><span data-i="noScratchSub">Bloque le disque</span></div>
+        <button class="sw" id="setNoScratch" role="switch" type="button" aria-checked="false"></button>
       </div>
       <div class="set-row">
         <div class="set-txt"><b data-i="friends">Amis</b><span data-i="friendsSub">Page amis sur profil</span></div>
         <button class="sw" id="setFriends" role="switch" type="button" aria-checked="true"></button>
       </div>
-    </div>
+    </section>
 
-    <div class="set-sec ultra-box">
+    <section class="set-sec">
+      <h4 class="set-cat"><svg class="i globe-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="4.2" width="18.4" height="12.6" rx="2"/><path d="M8.5 20.5h7M12 16.8v3.7M7 10.6h2.2l1.6-3 2.4 5.6 1.6-2.6H17"/></svg><span data-i="catAnim">Animations et affichage</span></h4>
+      <div class="set-row master">
+        <div class="set-txt"><b data-i="reduceMotion">Réduire les animations</b><span data-i="reduceMotionSub">Coupe toutes les animations</span></div>
+        <button class="sw" id="setRM" role="switch" type="button" aria-checked="false"></button>
+      </div>
+      <div class="set-sub" id="rmGroup">
+        <div class="set-row"><div class="set-txt"><b data-i="noSpin">Désactiver la rotation du disque</b><span data-i="noSpinSub">Disque fixe</span></div><button class="sw" id="setNoSpin" role="switch" type="button" aria-checked="false"></button></div>
+        <div class="set-row"><div class="set-txt"><b data-i="smoothLy">Désactiver les paroles fluides</b><span data-i="smoothLySub">Défilement ligne par ligne</span></div><button class="sw" id="setSmoothLy" role="switch" type="button" aria-checked="false"></button></div>
+        <div class="set-row"><div class="set-txt"><b data-i="showLvl">Désactiver le niveau de sortie</b><span data-i="showLvlSub">Masque le vumètre G/D</span></div><button class="sw" id="setShowLvl" role="switch" type="button" aria-checked="false"></button></div>
+        <div class="set-row"><div class="set-txt"><b data-i="showGR">Désactiver la réduction de gain</b><span data-i="showGRSub">Masque les 6 barres en direct</span></div><button class="sw" id="setShowGR" role="switch" type="button" aria-checked="false"></button></div>
+      </div>
+    </section>
+
+    <section class="set-sec ultra-box">
+      <h4 class="set-cat"><svg class="i globe-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.8 4.8 13.6h6.4L11 21.2l8.2-10.8h-6.4L13 2.8Z"/></svg><span data-i="catPerf">Performance</span></h4>
       <div class="set-txt">
         <b data-i="ultraTitle">Ultra Performance</b>
         <span data-i="ultraSub">Page minimaliste · CPU/GPU minimal</span>
       </div>
       <button class="bigs ultra-go" id="btnUltraPerf" type="button" data-i="ultraBtn">Activer Ultra Performance</button>
-    </div>
+    </section>
 
-    <div class="set-sec data-box">
+    <section class="set-sec data-box">
+      <h4 class="set-cat"><svg class="i globe-i" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.8" rx="7.8" ry="3"/><path d="M4.2 5.8v12.4c0 1.7 3.5 3 7.8 3s7.8-1.3 7.8-3V5.8M4.2 12c0 1.7 3.5 3 7.8 3s7.8-1.3 7.8-3"/></svg><span data-i="catData">Données</span></h4>
       <button class="data-btn danger" id="btnClearCache" type="button">
         <svg class="i" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5"/></svg>
         <span data-i="clearCache">Vider le cache</span>
@@ -297,15 +343,67 @@
         </button>
       </div>
       <input type="file" id="impFile" accept=".json,application/json" hidden>
-    </div>
+    </section>
+
+    <section class="set-sec">
+      <h4 class="set-cat"><svg class="i globe-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 3h5.2M10.4 3v6.2L4.9 18.4A1.9 1.9 0 0 0 6.5 21.2h11a1.9 1.9 0 0 0 1.6-2.8L13.6 9.2V3M7.6 14.6h8.8"/></svg><span data-i="catExp">Expérimental</span></h4>
+      <div class="set-row">
+        <div class="set-txt"><b data-i="autoTrim">Découpe auto des silences</b><span data-i="autoTrimSub">Début et fin uniquement</span></div>
+        <button class="sw" id="setAutoTrim" role="switch" type="button" aria-checked="false"></button>
+      </div>
+      <div class="set-row">
+        <div class="set-txt"><b data-i="aiSkip">Passer les titres IA (bêta)</b><span data-i="aiSkipSub">Passe les titres IA · pas fiable à 100 %</span></div>
+        <button class="sw" id="setAiSkip" role="switch" type="button" aria-checked="false"></button>
+      </div>
+      <div class="set-row">
+        <div class="set-txt"><b data-i="bpmSet">Afficher le BPM</b><span data-i="bpmSub">À côté du titre</span></div>
+        <button class="sw" id="setBpm" role="switch" type="button" aria-checked="false"></button>
+      </div>
+      <!-- @@GO_START@@ -->
+      <div class="set-row">
+        <div class="set-txt"><b data-i="goMinus">Go-</b><span data-i="goMinusSub">Remplace les extraits Go+ par une version gratuite exacte</span></div>
+        <button class="sw" id="setGoMinus" role="switch" type="button" aria-checked="false"></button>
+</div>
+      <div class="set-sub" id="goSubs" hidden>
+          <div class="set-row">
+            <div class="set-txt"><b data-i="goAlt">goAlt</b><span data-i="goAltSub"></span></div>
+            <button class="sw" id="setGoAlt" role="switch" type="button" aria-checked="false" data-ia="goAlt"></button>
+          </div>
+          <div class="set-row">
+            <div class="set-txt"><b data-i="goAds">goAds</b><span data-i="goAdsSub"></span></div>
+            <button class="sw" id="setGoAds" role="switch" type="button" aria-checked="false" data-ia="goAds"></button>
+          </div>
+          <div class="set-row">
+            <div class="set-txt"><b data-i="goDl">goDl</b><span data-i="goDlSub"></span></div>
+            <button class="sw" id="setGoDl" role="switch" type="button" aria-checked="false" data-ia="goDl"></button>
+          </div>
+      </div>
+      <!-- @@GO_END@@ -->
+    </section>
 
     <div class="set-foot">
-      <a class="set-soc" href="https://github.com/ysn-e2k/cloudFM" target="_blank" rel="noopener noreferrer" title="GitHub · ysn-e2k/cloudFM" aria-label="GitHub">
+      <a class="set-soc set-gh" href="https://github.com/ysn-e2k/cloudFM" target="_blank" rel="noopener noreferrer" title="GitHub · ysn-e2k/cloudFM" aria-label="GitHub">
+        <!-- @@STD_START@@ -->
+        <span class="set-more"><span id="moreTxt" data-i="moreFeat">Want more features ?</span><svg viewBox="0 0 54 30" aria-hidden="true"><path d="M3 9C9 25 31 30 46 13" stroke-dasharray="4.6 5.4"/><path d="M36.5 12.2C40.5 12 44 10.9 47.4 9.6C47 13.4 47.4 17 48.6 20.6"/></svg></span>
+        <!-- @@STD_END@@ -->
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
       </a>
       <a class="set-soc" href="https://x.com/lriazz" target="_blank" rel="noopener noreferrer" title="X · @lriazz" aria-label="X">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
       </a>
+    </div>
+  </div>
+  <div class="lo-mod" id="loMod" role="dialog" aria-modal="true" aria-labelledby="loModT">
+    <div class="lobox">
+      <div class="lo-mhd">
+        <h2 id="loModT">Moins souvent</h2>
+      </div>
+      <p class="lo-mtarget" id="loModTarget"></p>
+      <p class="lo-mdesc" id="loModDesc"></p>
+      <div class="lo-mft">
+        <button class="pill" id="loCancelBtn" type="button" data-i="loCancel">Nevermind</button>
+        <button class="bigs lo-ok" id="loOkBtn" type="button" data-i="loConfirm">Are you sure?</button>
+      </div>
     </div>
   </div>
 </section>
@@ -314,7 +412,7 @@
   <div class="mbox exbox">
     <div class="ex-hd">
       <h2 id="exmT" data-i="expTitle">Exporter</h2>
-      <button class="ib" id="exClose" type="button" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <button class="ib" id="exClose" type="button" data-ia="close" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="ex-list">
       <label class="ex-chk"><input type="checkbox" id="exSets" checked><span data-i="expSets">Paramètres</span></label>
@@ -332,5 +430,52 @@
       <button class="pill" id="exCancel" type="button" data-i="cancel">Annuler</button>
       <button class="bigs ex-go" id="exGo" type="button" data-i="expBtn">Exporter</button>
     </div>
+  </div>
+</div>
+<div class="lo-pop" id="loMenu" role="menu" hidden>
+  <div class="lo-pop-hd" id="loMenuHd">Less often</div>
+  <button class="lo-pop-btn" id="loPickTrack" type="button" role="menuitem">
+    <svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    <span class="lo-pt"><b id="loTrackLbl" data-i="loTrack">Moins souvent · Titre</b><i id="loTrackSub"></i></span>
+  </button>
+  <button class="lo-pop-btn" id="loPickArtist" type="button" role="menuitem">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+    <span class="lo-pt"><b id="loArtistLbl" data-i="loArtist">Moins souvent · Artiste</b><i id="loArtistSub"></i></span>
+  </button>
+  <div class="lo-pop-sep" role="separator"></div>
+  <!-- @@GO_START@@ -->
+  <button class="lo-pop-btn" id="loFindAlt" type="button" role="menuitem">
+    <svg class="i" viewBox="0 0 24 24"><path d="M4.5 7.5h15M14.5 2.5l5 5-5 5M19.5 16.5h-15M9.5 11.5l-5 5 5 5"/></svg>
+    <span class="lo-pt"><b data-i="findAlt">Find alternative</b><i data-i="findAltSub">Version gratuite exacte sur SoundCloud</i></span>
+  </button>
+  <button class="lo-pop-btn" id="loReal" type="button" role="menuitem">
+    <svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6M19.7 4.3 11 13M17.5 14v6H4V6.5h6"/></svg>
+    <span class="lo-pt"><b data-i="realTrk">Real track</b><i id="loRealSub"></i></span>
+  </button>
+  <!-- @@GO_END@@ -->
+  <button class="lo-pop-btn" id="loNotAi" type="button" role="menuitem">
+    <svg class="i" viewBox="0 0 24 24"><path d="M12 3.5 5 6.5v5.5c0 4.6 3 7.8 7 9 4-1.2 7-4.4 7-9V6.5l-7-3Z"/><path d="m9 12.2 2 2 4.2-4.4"/></svg>
+    <span class="lo-pt"><b id="loNotAiLbl" data-i="notAiLbl">Marquer comme Non-IA</b><i id="loNotAiSub" data-i="notAiSub">Autoriser pour moi uniquement</i></span>
+  </button>
+  <!-- @@GO_START@@ -->
+  <button class="lo-pop-btn" id="loDl" type="button" role="menuitem">
+    <svg class="i" viewBox="0 0 24 24"><path d="M12 3.5v11.2M7.4 10.4 12 15l4.6-4.6M4.5 17v3.5h15V17"/></svg>
+    <span class="lo-pt"><b data-i="dlGet">Download</b></span>
+  </button>
+  <!-- @@GO_END@@ -->
+</div>
+<div class="star-bub" id="starBubble" role="dialog" aria-label="cloudFM" hidden>
+  <span class="sb-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+  <button class="sb-x" id="sbClose" type="button" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  <p class="sb-txt" id="sbTxt" data-i="starAsk">You enjoy the project so far? Don't hesitate to star our project or follow me on X</p>
+  <div class="sb-acts">
+    <a class="sb-btn sb-gh" id="sbGh" href="https://github.com/ysn-e2k/cloudFM" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
+      <span data-i="starGh">Star GitHub</span>
+    </a>
+    <a class="sb-btn sb-xbtn" id="sbX" href="https://x.com/lriazz" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      <span data-i="starX">Follow on X</span>
+    </a>
   </div>
 </div>

@@ -28,7 +28,7 @@ const CF_I18N = {
     shMe: 'Tous tes likes', shMeSets: 'Toutes tes playlists', shUser: 'Likes du profil', shUserSets: 'Playlists du profil', shSet: 'Toute la playlist', shNone: 'Ouvre likes ou playlist',
     searchPh: 'Artiste et titre', search: 'Chercher', follow: 'Suivre',
     lyEmpty: 'Lance un titre', lyOff: 'Décalage ?', lyCal: 'Caler', cancel: 'Annuler',
-    lyClickLine: 'Clique la ligne', lyNotFound: 'Introuvable', lyRetry: 'Réessayer', lyPlain: 'Non synchronisées',
+    lyClickLine: 'Clique la ligne', lyNone: 'Paroles introuvables', lyNotFound: 'Introuvable', lyRetry: 'Réessayer', lyPlain: 'Non synchronisées',
     radioOff: 'Mode Original', radioOn: 'Activer Radio',
     preset: 'Préréglage', custom: 'Personnalisé', presetPh: 'Nom…', save: 'Enregistrer', del: 'Supprimer', confirmDel: 'Supprimer ?',
     bass: 'Graves', treble: 'Aigus', comp: 'Compression', speed: 'Vitesse', reverb: 'Réverb', muffle: 'Étouffé', voice: 'Voix studio',
@@ -43,10 +43,11 @@ const CF_I18N = {
     cropKeepAll: 'Tout garder', cropStart: 'Début', cropEnd: 'Fin', cropHere: 'Ici', cropKept: 'Gardé', cropTip: 'Sauvegardé par titre',
     settings: 'Paramètres', back: 'Retour', lang: 'Langue', theme: 'Thème', thAuto: 'Auto',
     reduceMotion: 'Réduire les animations', reduceMotionSub: 'Coupe toutes les animations',
-    noSpin: 'Rotation du disque OFF', noSpinSub: 'Disque fixe',
-    smoothLy: 'Paroles fluides', smoothLySub: 'Défilement fluide',
-    showLvl: 'Niveau de sortie', showLvlSub: 'Vumètre G/D',
-    showGR: 'Réduction de gain', showGRSub: '6 barres en direct',
+    noSpin: 'Désactiver la rotation du disque', noSpinSub: 'Disque fixe',
+    smoothLy: 'Désactiver les paroles fluides', smoothLySub: 'Défilement ligne par ligne',
+    showLvl: 'Désactiver le niveau de sortie', showLvlSub: 'Masque le vumètre G/D',
+    showGR: 'Désactiver la réduction de gain', showGRSub: 'Masque les 6 barres en direct',
+    moreFeat: 'Envie de plus d’options ?',
     lowOp: 'Opacité hors survol', lowOpSub: 'Discret sans souris', opLabel: 'Opacité',
     noScratch: 'Désactiver le scratch', noScratchSub: 'Bloque le disque',
     fade: 'Transition en fondu', fadeSub: 'Fondu enchaîné (crossfade)', fadeDur: 'Durée',
@@ -83,7 +84,7 @@ const CF_I18N = {
     shMe: 'All your likes', shMeSets: 'All your playlists', shUser: 'Profile likes', shUserSets: 'Profile playlists', shSet: 'Full playlist', shNone: 'Open likes or playlist',
     searchPh: 'Artist & title', search: 'Search', follow: 'Follow',
     lyEmpty: 'Play a track', lyOff: 'Offset?', lyCal: 'Sync', cancel: 'Cancel',
-    lyClickLine: 'Click current line', lyNotFound: 'Not found', lyRetry: 'Retry', lyPlain: 'Unsynced',
+    lyClickLine: 'Click current line', lyNone: 'Lyrics not found', lyNotFound: 'Not found', lyRetry: 'Retry', lyPlain: 'Unsynced',
     radioOff: 'Original mode', radioOn: 'Enable Radio',
     preset: 'Preset', custom: 'Custom', presetPh: 'Name…', save: 'Save', del: 'Delete', confirmDel: 'Delete?',
     bass: 'Bass', treble: 'Treble', comp: 'Compression', speed: 'Speed', reverb: 'Reverb', muffle: 'Muffle', voice: 'Studio voice',
@@ -99,9 +100,10 @@ const CF_I18N = {
     settings: 'Settings', back: 'Back', lang: 'Language', theme: 'Theme', thAuto: 'Auto',
     reduceMotion: 'Reduce motion', reduceMotionSub: 'Disables all animations',
     noSpin: 'Disable disc spin', noSpinSub: 'Static disc',
-    smoothLy: 'Smooth lyrics', smoothLySub: 'Smooth scrolling',
-    showLvl: 'Output level', showLvlSub: 'L/R VU meter',
-    showGR: 'Gain reduction', showGRSub: '6 live bars',
+    smoothLy: 'Disable smooth lyrics', smoothLySub: 'Jumps line by line',
+    showLvl: 'Disable output level', showLvlSub: 'Hides the L/R VU meter',
+    showGR: 'Disable gain reduction', showGRSub: 'Hides the 6 live bars',
+    moreFeat: 'Want more features ?',
     lowOp: 'Low opacity idle', lowOpSub: 'Fades when unfocused', opLabel: 'Opacity',
     noScratch: 'Disable disc scratch', noScratchSub: 'Locks disc drag',
     fade: 'Fade transition', fadeSub: 'Crossfade between tracks', fadeDur: 'Duration',
@@ -138,7 +140,7 @@ const CF_I18N = {
     shMe: 'Todos tus likes', shMeSets: 'Todas tus playlists', shUser: 'Likes del perfil', shUserSets: 'Playlists del perfil', shSet: 'Toda la playlist', shNone: 'Abre likes o playlist',
     searchPh: 'Artista y título', search: 'Buscar', follow: 'Seguir',
     lyEmpty: 'Pon una canción', lyOff: '¿Desfase?', lyCal: 'Ajustar', cancel: 'Cancelar',
-    lyClickLine: 'Pulsa la línea', lyNotFound: 'No encontrado', lyRetry: 'Reintentar', lyPlain: 'Sin sincronizar',
+    lyClickLine: 'Pulsa la línea', lyNone: 'Letra no encontrada', lyNotFound: 'No encontrado', lyRetry: 'Reintentar', lyPlain: 'Sin sincronizar',
     radioOff: 'Modo Original', radioOn: 'Activar Radio',
     preset: 'Preajuste', custom: 'Personalizado', presetPh: 'Nombre…', save: 'Guardar', del: 'Eliminar', confirmDel: '¿Eliminar?',
     bass: 'Graves', treble: 'Agudos', comp: 'Compresión', speed: 'Velocidad', reverb: 'Reverb', muffle: 'Amortiguado', voice: 'Voz estudio',
@@ -154,9 +156,10 @@ const CF_I18N = {
     settings: 'Ajustes', back: 'Volver', lang: 'Idioma', theme: 'Tema', thAuto: 'Auto',
     reduceMotion: 'Reducir animaciones', reduceMotionSub: 'Sin animaciones',
     noSpin: 'Parar disco', noSpinSub: 'Disco fijo',
-    smoothLy: 'Letras fluidas', smoothLySub: 'Desplazamiento suave',
-    showLvl: 'Nivel de salida', showLvlSub: 'Vúmetro I/D',
-    showGR: 'Reducción de ganancia', showGRSub: '6 barras en vivo',
+    smoothLy: 'Desactivar letras fluidas', smoothLySub: 'Salta línea a línea',
+    showLvl: 'Desactivar nivel de salida', showLvlSub: 'Oculta el vúmetro I/D',
+    showGR: 'Desactivar reducción de ganancia', showGRSub: 'Oculta las 6 barras en vivo',
+    moreFeat: '¿Quieres más funciones?',
     lowOp: 'Baja opacidad', lowOpSub: 'Sin cursor encima', opLabel: 'Opacidad',
     noScratch: 'Desactivar scratch', noScratchSub: 'Bloquea el disco',
     fade: 'Transición suave', fadeSub: 'Fundido entre pistas', fadeDur: 'Duración',
@@ -193,7 +196,7 @@ const CF_I18N = {
     shMe: 'كل إعجاباتك', shMeSets: 'كل قوائمك', shUser: 'إعجابات الحساب', shUserSets: 'قوائم الحساب', shSet: 'كل القائمة', shNone: 'افتح الإعجابات أو قائمة',
     searchPh: 'الفنان والعنوان', search: 'بحث', follow: 'متابعة',
     lyEmpty: 'شغّل مقطعاً', lyOff: 'توقيت؟', lyCal: 'ضبط', cancel: 'إلغاء',
-    lyClickLine: 'اضغط على السطر', lyNotFound: 'غير موجود', lyRetry: 'إعادة', lyPlain: 'غير متزامنة',
+    lyClickLine: 'اضغط على السطر', lyNone: 'الكلمات غير موجودة', lyNotFound: 'غير موجود', lyRetry: 'إعادة', lyPlain: 'غير متزامنة',
     radioOff: 'الوضع الأصلي', radioOn: 'تفعيل الراديو',
     preset: 'إعداد مسبق', custom: 'مخصص', presetPh: 'الاسم…', save: 'حفظ', del: 'حذف', confirmDel: 'حذف؟',
     bass: 'الجهير', treble: 'الحاد', comp: 'الضغط', speed: 'السرعة', reverb: 'الصدى', muffle: 'مكتوم', voice: 'صوت استوديو',
@@ -209,9 +212,10 @@ const CF_I18N = {
     settings: 'الإعدادات', back: 'رجوع', lang: 'اللغة', theme: 'المظهر', thAuto: 'تلقائي',
     reduceMotion: 'تقليل الحركة', reduceMotionSub: 'إيقاف كل الحركات',
     noSpin: 'إيقاف دوران القرص', noSpinSub: 'قرص ثابت',
-    smoothLy: 'كلمات سلسة', smoothLySub: 'تمرير سلس',
-    showLvl: 'مستوى الخرج', showLvlSub: 'مقياس الصوت',
-    showGR: 'خفض الكسب', showGRSub: '6 أشرطة مباشرة',
+    smoothLy: 'إيقاف الكلمات السلسة', smoothLySub: 'انتقال سطرًا بسطر',
+    showLvl: 'إيقاف مستوى الخرج', showLvlSub: 'يخفي مقياس الصوت',
+    showGR: 'إيقاف خفض الكسب', showGRSub: 'يخفي الأشرطة الستة الحية',
+    moreFeat: 'تريد ميزات أكثر؟',
     lowOp: 'شفافية دون تركيز', lowOpSub: 'يخفت دون مؤشر', opLabel: 'الشفافية',
     noScratch: 'تعطيل تحريك القرص', noScratchSub: 'قفل القرص',
     fade: 'انتقال تدريجي', fadeSub: 'تلاشي بين المقاطع', fadeDur: 'المدة',
@@ -248,7 +252,7 @@ const CF_I18N = {
     shMe: '所有喜欢', shMeSets: '所有歌单', shUser: '主页喜欢', shUserSets: '主页歌单', shSet: '整个歌单', shNone: '打开喜欢或歌单',
     searchPh: '歌手与歌名', search: '搜索', follow: '同步',
     lyEmpty: '播放一首歌', lyOff: '偏移?', lyCal: '校准', cancel: '取消',
-    lyClickLine: '点击当前行', lyNotFound: '未找到', lyRetry: '重试', lyPlain: '无时间轴',
+    lyClickLine: '点击当前行', lyNone: '未找到歌词', lyNotFound: '未找到', lyRetry: '重试', lyPlain: '无时间轴',
     radioOff: '原声模式', radioOn: '开启电台',
     preset: '预设', custom: '自定义', presetPh: '名称…', save: '保存', del: '删除', confirmDel: '删除?',
     bass: '低音', treble: '高音', comp: '压缩', speed: '速度', reverb: '混响', muffle: '闷音', voice: '人声增强',
@@ -264,9 +268,10 @@ const CF_I18N = {
     settings: '设置', back: '返回', lang: '语言', theme: '主题', thAuto: '自动',
     reduceMotion: '减少动画', reduceMotionSub: '关闭所有动效',
     noSpin: '停止唱片旋转', noSpinSub: '静止唱片',
-    smoothLy: '平滑歌词', smoothLySub: '流畅滚动',
-    showLvl: '输出电平', showLvlSub: '左右电平表',
-    showGR: '增益衰减', showGRSub: '6段实时表',
+    smoothLy: '停用平滑歌词', smoothLySub: '逐行跳转',
+    showLvl: '停用输出电平', showLvlSub: '隐藏左右电平表',
+    showGR: '停用增益衰减', showGRSub: '隐藏 6 条实时指示',
+    moreFeat: '想要更多功能？',
     lowOp: '失焦降低透明度', lowOpSub: '鼠标移开变淡', opLabel: '透明度',
     noScratch: '禁用搓盘', noScratchSub: '锁定唱片',
     fade: '淡入淡出', fadeSub: '切歌平滑过渡', fadeDur: '时长',
@@ -303,7 +308,7 @@ const CF_I18N = {
     shMe: 'いいね全曲', shMeSets: '全プレイリスト', shUser: 'いいね一覧', shUserSets: '一覧の全曲', shSet: 'プレイリスト全曲', shNone: 'いいね/リストを開く',
     searchPh: '曲名・アーティスト', search: '検索', follow: '追従',
     lyEmpty: '曲を再生', lyOff: 'ズレ調整', lyCal: '同期', cancel: 'キャンセル',
-    lyClickLine: '今の行をクリック', lyNotFound: '見つかりません', lyRetry: '再試行', lyPlain: '同期なし',
+    lyClickLine: '今の行をクリック', lyNone: '歌詞が見つかりません', lyNotFound: '見つかりません', lyRetry: '再試行', lyPlain: '同期なし',
     radioOff: 'オリジナル中', radioOn: 'ラジオON',
     preset: 'プリセット', custom: 'カスタム', presetPh: '名前…', save: '保存', del: '削除', confirmDel: '削除?',
     bass: '低音', treble: '高音', comp: 'コンプ', speed: '速度', reverb: 'リバーブ', muffle: 'こもり', voice: 'ボーカル',
@@ -319,9 +324,10 @@ const CF_I18N = {
     settings: '設定', back: '戻る', lang: '言語', theme: 'テーマ', thAuto: '自動',
     reduceMotion: 'モーション軽減', reduceMotionSub: '全アニメ停止',
     noSpin: 'ディスク回転OFF', noSpinSub: '回転なし',
-    smoothLy: '滑らかな歌詞', smoothLySub: 'スムーズ移動',
-    showLvl: '出力レベル', showLvlSub: 'L/Rメーター',
-    showGR: 'ゲインリダクション', showGRSub: '6バンド表示',
+    smoothLy: '滑らかな歌詞をオフ', smoothLySub: '1行ずつ切り替え',
+    showLvl: '出力レベルをオフ', showLvlSub: 'L/Rメーターを非表示',
+    showGR: 'ゲインリダクションをオフ', showGRSub: '6本のライブバーを非表示',
+    moreFeat: 'もっと機能が欲しい？',
     lowOp: '非ホバー透過', lowOpSub: 'カーソル外で薄く', opLabel: '不透明度',
     noScratch: 'スクラッチ無効', noScratchSub: '操作ロック',
     fade: 'フェード切替', fadeSub: '曲間フェード', fadeDur: '秒数',
@@ -358,7 +364,7 @@ const CF_I18N = {
     shMe: 'सभी लाइक्स', shMeSets: 'सभी प्लेलिस्ट', shUser: 'प्रोफ़ाइल लाइक्स', shUserSets: 'प्रोफ़ाइल प्लेलिस्ट', shSet: 'पूरी प्लेलिस्ट', shNone: 'लाइक्स या प्लेलिस्ट खोलें',
     searchPh: 'गायक और गाना', search: 'खोजें', follow: 'फ़ॉलो',
     lyEmpty: 'गाना चलाएं', lyOff: 'सिंक?', lyCal: 'सिंक करें', cancel: 'रद्द',
-    lyClickLine: 'पंक्ति चुनें', lyNotFound: 'नहीं मिला', lyRetry: 'फिर कोशिश', lyPlain: 'बिना सिंक',
+    lyClickLine: 'पंक्ति चुनें', lyNone: 'गीत के बोल नहीं मिले', lyNotFound: 'नहीं मिला', lyRetry: 'फिर कोशिश', lyPlain: 'बिना सिंक',
     radioOff: 'ओरिजिनल मोड', radioOn: 'रेडियो चालू',
     preset: 'प्रीसेट', custom: 'कस्टम', presetPh: 'नाम…', save: 'सेव', del: 'हटाएं', confirmDel: 'हटाएं?',
     bass: 'बास', treble: 'ट्रेबल', comp: 'कम्प्रेशन', speed: 'गति', reverb: 'रीवर्ब', muffle: 'मफ़ल', voice: 'स्टूडियो वॉइस',
@@ -374,9 +380,10 @@ const CF_I18N = {
     settings: 'सेटिंग्स', back: 'वापस', lang: 'भाषा', theme: 'थीम', thAuto: 'ऑटो',
     reduceMotion: 'एनीमेशन कम करें', reduceMotionSub: 'सभी एनीमेशन बंद',
     noSpin: 'डिस्क घुमाव बंद', noSpinSub: 'स्थिर डिस्क',
-    smoothLy: 'स्मूद बोल', smoothLySub: 'स्मूद स्क्रॉल',
-    showLvl: 'आउटपुट स्तर', showLvlSub: 'L/R मीटर',
-    showGR: 'गेन रिडक्शन', showGRSub: '6 लाइव बार',
+    smoothLy: 'स्मूद बोल बंद करें', smoothLySub: 'एक-एक पंक्ति बदलती है',
+    showLvl: 'आउटपुट स्तर बंद करें', showLvlSub: 'L/R मीटर छिपाता है',
+    showGR: 'गेन रिडक्शन बंद करें', showGRSub: '6 लाइव बार छिपाता है',
+    moreFeat: 'और फ़ीचर चाहिए?',
     lowOp: 'बिना होवर पारदर्शिता', lowOpSub: 'माउस हटने पर हल्का', opLabel: 'अपारदर्शिता',
     noScratch: 'स्क्रैच बंद करें', noScratchSub: 'डिस्क लॉक',
     fade: 'फ़ेड ट्रांज़िशन', fadeSub: 'गानों के बीच फ़ेड', fadeDur: 'अवधि',
@@ -413,7 +420,7 @@ const CF_I18N = {
     shMe: 'Todas curtidas', shMeSets: 'Todas playlists', shUser: 'Curtidas do perfil', shUserSets: 'Playlists do perfil', shSet: 'Playlist inteira', shNone: 'Abra curtidas ou playlist',
     searchPh: 'Artista e título', search: 'Buscar', follow: 'Seguir',
     lyEmpty: 'Toque uma música', lyOff: 'Ajuste?', lyCal: 'Sincronizar', cancel: 'Cancelar',
-    lyClickLine: 'Clique na linha', lyNotFound: 'Não encontrado', lyRetry: 'Tentar', lyPlain: 'Sem sincronia',
+    lyClickLine: 'Clique na linha', lyNone: 'Letra não encontrada', lyNotFound: 'Não encontrado', lyRetry: 'Tentar', lyPlain: 'Sem sincronia',
     radioOff: 'Modo Original', radioOn: 'Ativar Rádio',
     preset: 'Predefinição', custom: 'Personalizado', presetPh: 'Nome…', save: 'Salvar', del: 'Excluir', confirmDel: 'Excluir?',
     bass: 'Graves', treble: 'Agudos', comp: 'Compressão', speed: 'Velocidade', reverb: 'Reverb', muffle: 'Abafado', voice: 'Voz estúdio',
@@ -429,9 +436,10 @@ const CF_I18N = {
     settings: 'Ajustes', back: 'Voltar', lang: 'Idioma', theme: 'Tema', thAuto: 'Auto',
     reduceMotion: 'Reduzir animações', reduceMotionSub: 'Desativa animações',
     noSpin: 'Parar disco', noSpinSub: 'Disco parado',
-    smoothLy: 'Letras suaves', smoothLySub: 'Rolagem suave',
-    showLvl: 'Nível de saída', showLvlSub: 'Medidor E/D',
-    showGR: 'Redução de ganho', showGRSub: '6 barras ao vivo',
+    smoothLy: 'Desativar letras suaves', smoothLySub: 'Pula linha por linha',
+    showLvl: 'Desativar nível de saída', showLvlSub: 'Oculta o medidor E/D',
+    showGR: 'Desativar redução de ganho', showGRSub: 'Oculta as 6 barras ao vivo',
+    moreFeat: 'Quer mais recursos?',
     lowOp: 'Baixa opacidade', lowOpSub: 'Discreto sem mouse', opLabel: 'Opacidade',
     noScratch: 'Desativar scratch', noScratchSub: 'Trava o disco',
     fade: 'Transição fade', fadeSub: 'Fade entre faixas', fadeDur: 'Duração',
@@ -468,7 +476,7 @@ const CF_I18N = {
     shMe: 'Все лайки', shMeSets: 'Все плейлисты', shUser: 'Лайки профиля', shUserSets: 'Плейлисты профиля', shSet: 'Весь плейлист', shNone: 'Откройте лайки/плейлист',
     searchPh: 'Исполнитель и трек', search: 'Найти', follow: 'Следить',
     lyEmpty: 'Включите трек', lyOff: 'Сдвиг?', lyCal: 'Синхр.', cancel: 'Отмена',
-    lyClickLine: 'Нажмите строку', lyNotFound: 'Не найдено', lyRetry: 'Повтор', lyPlain: 'Без синхр.',
+    lyClickLine: 'Нажмите строку', lyNone: 'Текст не найден', lyNotFound: 'Не найдено', lyRetry: 'Повтор', lyPlain: 'Без синхр.',
     radioOff: 'Режим Оригинал', radioOn: 'Вкл. Радио',
     preset: 'Пресет', custom: 'Свой', presetPh: 'Название…', save: 'Сохранить', del: 'Удалить', confirmDel: 'Удалить?',
     bass: 'Бас', treble: 'Верх', comp: 'Компрессия', speed: 'Скорость', reverb: 'Реверб', muffle: 'Приглушение', voice: 'Голос студии',
@@ -484,9 +492,10 @@ const CF_I18N = {
     settings: 'Настройки', back: 'Назад', lang: 'Язык', theme: 'Тема', thAuto: 'Авто',
     reduceMotion: 'Меньше анимации', reduceMotionSub: 'Откл. все анимации',
     noSpin: 'Без вращения диска', noSpinSub: 'Статичный диск',
-    smoothLy: 'Плавный текст', smoothLySub: 'Плавная прокрутка',
-    showLvl: 'Уровень выхода', showLvlSub: 'Индикатор L/R',
-    showGR: 'Сжатие', showGRSub: '6 полос live',
+    smoothLy: 'Без плавного текста', smoothLySub: 'Переход по строкам',
+    showLvl: 'Без уровня выхода', showLvlSub: 'Скрывает индикатор L/R',
+    showGR: 'Без снижения усиления', showGRSub: 'Скрывает 6 живых полос',
+    moreFeat: 'Хотите ещё функций?',
     lowOp: 'Прозрачность вне фокуса', lowOpSub: 'Тускнеет без курсора', opLabel: 'Прозрачность',
     noScratch: 'Откл. скретч', noScratchSub: 'Блокировка диска',
     fade: 'Плавный переход', fadeSub: 'Фейд между треками', fadeDur: 'Длительность',
@@ -523,7 +532,7 @@ const CF_I18N = {
     shMe: 'Alle Likes', shMeSets: 'Alle Playlists', shUser: 'Profil-Likes', shUserSets: 'Profil-Playlists', shSet: 'Ganze Playlist', shNone: 'Likes/Playlist öffnen',
     searchPh: 'Künstler & Titel', search: 'Suchen', follow: 'Folgen',
     lyEmpty: 'Track starten', lyOff: 'Versatz?', lyCal: 'Sync', cancel: 'Abbrechen',
-    lyClickLine: 'Zeile anklicken', lyNotFound: 'Nichts gefunden', lyRetry: 'Neu laden', lyPlain: 'Unsynchronisiert',
+    lyClickLine: 'Zeile anklicken', lyNone: 'Songtext nicht gefunden', lyNotFound: 'Nichts gefunden', lyRetry: 'Neu laden', lyPlain: 'Unsynchronisiert',
     radioOff: 'Original-Modus', radioOn: 'Radio aktivieren',
     preset: 'Preset', custom: 'Eigenes', presetPh: 'Name…', save: 'Speichern', del: 'Löschen', confirmDel: 'Löschen?',
     bass: 'Bass', treble: 'Höhen', comp: 'Kompression', speed: 'Tempo', reverb: 'Hall', muffle: 'Gedämpft', voice: 'Studio-Stimme',
@@ -539,9 +548,10 @@ const CF_I18N = {
     settings: 'Einstellungen', back: 'Zurück', lang: 'Sprache', theme: 'Design', thAuto: 'Auto',
     reduceMotion: 'Bewegung reduzieren', reduceMotionSub: 'Alle Animationen aus',
     noSpin: 'Scheibe stoppen', noSpinSub: 'Ohne Drehung',
-    smoothLy: 'Weiche Texte', smoothLySub: 'Sanftes Scrollen',
-    showLvl: 'Ausgangspegel', showLvlSub: 'L/R-Pegelmeter',
-    showGR: 'Gain-Reduktion', showGRSub: '6 Live-Balken',
+    smoothLy: 'Weiche Texte ausschalten', smoothLySub: 'Springt Zeile für Zeile',
+    showLvl: 'Ausgangspegel ausschalten', showLvlSub: 'Blendet das L/R-Pegelmeter aus',
+    showGR: 'Gain-Reduktion ausschalten', showGRSub: 'Blendet die 6 Live-Balken aus',
+    moreFeat: 'Mehr Funktionen?',
     lowOp: 'Deckkraft bei Inaktivität', lowOpSub: 'Blass ohne Maus', opLabel: 'Deckkraft',
     noScratch: 'Scratch deaktivieren', noScratchSub: 'Scheibe sperren',
     fade: 'Fade-Übergang', fadeSub: 'Übergang zwischen Tracks', fadeDur: 'Dauer',
@@ -578,7 +588,7 @@ const CF_I18N = {
     shMe: 'Tüm beğeniler', shMeSets: 'Tüm listelerin', shUser: 'Profil beğenileri', shUserSets: 'Profil listeleri', shSet: 'Tüm liste', shNone: 'Beğeni/liste aç',
     searchPh: 'Sanatçı ve parça', search: 'Ara', follow: 'Takip',
     lyEmpty: 'Bir parça aç', lyOff: 'Kayma?', lyCal: 'Ayarla', cancel: 'İptal',
-    lyClickLine: 'Satıra tıkla', lyNotFound: 'Bulunamadı', lyRetry: 'Tekrar', lyPlain: 'Senkronsuz',
+    lyClickLine: 'Satıra tıkla', lyNone: 'Şarkı sözleri bulunamadı', lyNotFound: 'Bulunamadı', lyRetry: 'Tekrar', lyPlain: 'Senkronsuz',
     radioOff: 'Orijinal mod', radioOn: 'Radyoyu aç',
     preset: 'Ön ayar', custom: 'Özel', presetPh: 'Ad…', save: 'Kaydet', del: 'Sil', confirmDel: 'Sil?',
     bass: 'Bas', treble: 'Tiz', comp: 'Kompresyon', speed: 'Hız', reverb: 'Reverb', muffle: 'Boğuk', voice: 'Stüdyo ses',
@@ -594,9 +604,10 @@ const CF_I18N = {
     settings: 'Ayarlar', back: 'Geri', lang: 'Dil', theme: 'Tema', thAuto: 'Oto',
     reduceMotion: 'Animasyonu azalt', reduceMotionSub: 'Tüm animasyonlar kapalı',
     noSpin: 'Disk dönüşü kapalı', noSpinSub: 'Sabit disk',
-    smoothLy: 'Akıcı sözler', smoothLySub: 'Yumuşak kaydırma',
-    showLvl: 'Çıkış seviyesi', showLvlSub: 'L/R ölçer',
-    showGR: 'Kazanç azaltma', showGRSub: '6 canlı çubuk',
+    smoothLy: 'Akıcı sözleri kapat', smoothLySub: 'Satır satır geçer',
+    showLvl: 'Çıkış seviyesini kapat', showLvlSub: 'L/R ölçeri gizler',
+    showGR: 'Kazanç azaltmayı kapat', showGRSub: '6 canlı çubuğu gizler',
+    moreFeat: 'Daha fazla özellik?',
     lowOp: 'Odak dışı saydamlık', lowOpSub: 'Fare yokken soluk', opLabel: 'Opaklık',
     noScratch: 'Scratch devre dışı', noScratchSub: 'Diski kilitle',
     fade: 'Geçiş efekti', fadeSub: 'Parçalar arası fade', fadeDur: 'Süre',
@@ -633,7 +644,7 @@ const CF_I18N = {
     shMe: '내 좋아요 전체', shMeSets: '모든 플레이리스트', shUser: '프로필 좋아요', shUserSets: '프로필 목록', shSet: '플레이리스트 전체', shNone: '좋아요/목록 열기',
     searchPh: '아티스트와 제목', search: '검색', follow: '따라가기',
     lyEmpty: '곡을 재생하세요', lyOff: '싱크?', lyCal: '맞추기', cancel: '취소',
-    lyClickLine: '현재 줄 클릭', lyNotFound: '가사 없음', lyRetry: '재시도', lyPlain: '비동기 가사',
+    lyClickLine: '현재 줄 클릭', lyNone: '가사를 찾을 수 없음', lyNotFound: '가사 없음', lyRetry: '재시도', lyPlain: '비동기 가사',
     radioOff: '원본 모드', radioOn: '라디오 켜기',
     preset: '프리셋', custom: '사용자', presetPh: '이름…', save: '저장', del: '삭제', confirmDel: '삭제?',
     bass: '저음', treble: '고음', comp: '컴프레션', speed: '속도', reverb: '리버브', muffle: '먹먹함', voice: '스튜디오 보이스',
@@ -649,9 +660,10 @@ const CF_I18N = {
     settings: '설정', back: '뒤로', lang: '언어', theme: '테마', thAuto: '자동',
     reduceMotion: '모션 줄이기', reduceMotionSub: '모든 애니메이션 끄기',
     noSpin: '디스크 회전 끄기', noSpinSub: '정지 디스크',
-    smoothLy: '부드러운 가사', smoothLySub: '부드러운 스크롤',
-    showLvl: '출력 레벨', showLvlSub: 'L/R 미터',
-    showGR: '게인 리덕션', showGRSub: '6개 실시간 바',
+    smoothLy: '부드러운 가사 끄기', smoothLySub: '한 줄씩 이동',
+    showLvl: '출력 레벨 끄기', showLvlSub: 'L/R 미터 숨김',
+    showGR: '게인 리덕션 끄기', showGRSub: '실시간 막대 6개 숨김',
+    moreFeat: '기능이 더 필요하세요?',
     lowOp: '비활성 시 투명도', lowOpSub: '마우스 없을 때 흐림', opLabel: '투명도',
     noScratch: '스크래치 끄기', noScratchSub: '디스크 잠금',
     fade: '페이드 전환', fadeSub: '곡 간 페이드', fadeDur: '길이',
@@ -688,7 +700,7 @@ const CF_I18N = {
     shMe: 'Tutti i Mi piace', shMeSets: 'Tutte le playlist', shUser: 'Mi piace profilo', shUserSets: 'Playlist profilo', shSet: 'Tutta la playlist', shNone: 'Apri Mi piace o playlist',
     searchPh: 'Artista e titolo', search: 'Cerca', follow: 'Segui',
     lyEmpty: 'Avvia un brano', lyOff: 'Ritardo?', lyCal: 'Sincronizza', cancel: 'Annulla',
-    lyClickLine: 'Clicca la riga', lyNotFound: 'Non trovato', lyRetry: 'Riprova', lyPlain: 'Non sincronizzato',
+    lyClickLine: 'Clicca la riga', lyNone: 'Testo non trovato', lyNotFound: 'Non trovato', lyRetry: 'Riprova', lyPlain: 'Non sincronizzato',
     radioOff: 'Modo Originale', radioOn: 'Attiva Radio',
     preset: 'Preset', custom: 'Personalizzato', presetPh: 'Nome…', save: 'Salva', del: 'Elimina', confirmDel: 'Elimina?',
     bass: 'Bassi', treble: 'Alti', comp: 'Compressione', speed: 'Velocità', reverb: 'Riverbero', muffle: 'Ovattato', voice: 'Voce studio',
@@ -704,9 +716,10 @@ const CF_I18N = {
     settings: 'Impostazioni', back: 'Indietro', lang: 'Lingua', theme: 'Tema', thAuto: 'Auto',
     reduceMotion: 'Riduci animazioni', reduceMotionSub: 'Disattiva animazioni',
     noSpin: 'Ferma disco', noSpinSub: 'Disco fisso',
-    smoothLy: 'Testi fluidi', smoothLySub: 'Scorrimento fluido',
-    showLvl: 'Livello uscita', showLvlSub: 'VU meter S/D',
-    showGR: 'Riduzione guad.', showGRSub: '6 barre live',
+    smoothLy: 'Disattiva testi fluidi', smoothLySub: 'Salta riga per riga',
+    showLvl: 'Disattiva livello uscita', showLvlSub: 'Nasconde il VU meter S/D',
+    showGR: 'Disattiva riduzione guadagno', showGRSub: 'Nasconde le 6 barre live',
+    moreFeat: 'Vuoi più funzioni?',
     lowOp: 'Opacità ridotta', lowOpSub: 'Discreto senza mouse', opLabel: 'Opacità',
     noScratch: 'Disattiva scratch', noScratchSub: 'Blocca il disco',
     fade: 'Dissolvenza', fadeSub: 'Fade tra i brani', fadeDur: 'Durata',
@@ -743,7 +756,7 @@ const CF_I18N = {
     shMe: 'เพลงที่ถูกใจทั้งหมด', shMeSets: 'ทุกเพลย์ลิสต์', shUser: 'ที่ถูกใจของโปรไฟล์', shUserSets: 'เพลย์ลิสต์โปรไฟล์', shSet: 'ทั้งเพลย์ลิสต์', shNone: 'เปิดเพลงที่ถูกใจ/ลิสต์',
     searchPh: 'ศิลปินและชื่อเพลง', search: 'ค้นหา', follow: 'ติดตาม',
     lyEmpty: 'เปิดเพลง', lyOff: 'ปรับเวลา?', lyCal: 'ซิงค์', cancel: 'ยกเลิก',
-    lyClickLine: 'คลิกบรรทัดปัจจุบัน', lyNotFound: 'ไม่พบเนื้อเพลง', lyRetry: 'ลองใหม่', lyPlain: 'ไม่ซิงค์เวลา',
+    lyClickLine: 'คลิกบรรทัดปัจจุบัน', lyNone: 'ไม่พบเนื้อเพลง', lyNotFound: 'ไม่พบเนื้อเพลง', lyRetry: 'ลองใหม่', lyPlain: 'ไม่ซิงค์เวลา',
     radioOff: 'โหมดต้นฉบับ', radioOn: 'เปิดวิทยุ',
     preset: 'พรีเซ็ต', custom: 'กำหนดเอง', presetPh: 'ชื่อ…', save: 'บันทึก', del: 'ลบ', confirmDel: 'ลบ?',
     bass: 'เบส', treble: 'แหลม', comp: 'คอมเพรส', speed: 'ความเร็ว', reverb: 'รีเวิร์บ', muffle: 'เสียงอู้อี้', voice: 'เสียงสตูดิโอ',
@@ -759,9 +772,10 @@ const CF_I18N = {
     settings: 'ตั้งค่า', back: 'กลับ', lang: 'ภาษา', theme: 'ธีม', thAuto: 'อัตโนมัติ',
     reduceMotion: 'ลดแอนิเมชัน', reduceMotionSub: 'ปิดแอนิเมชันทั้งหมด',
     noSpin: 'ปิดการหมุนแผ่น', noSpinSub: 'แผ่นหยุดนิ่ง',
-    smoothLy: 'เนื้อเพลงลื่นไหล', smoothLySub: 'เลื่อนนุ่มนวล',
-    showLvl: 'ระดับเสียงออก', showLvlSub: 'มิเตอร์ L/R',
-    showGR: 'ลดเกน', showGRSub: '6 แถบสด',
+    smoothLy: 'ปิดเนื้อเพลงลื่นไหล', smoothLySub: 'เลื่อนทีละบรรทัด',
+    showLvl: 'ปิดระดับเสียงออก', showLvlSub: 'ซ่อนมิเตอร์ L/R',
+    showGR: 'ปิดการลดเกน', showGRSub: 'ซ่อนแถบสด 6 แถบ',
+    moreFeat: 'อยากได้ ฟีเจอร์เพิ่ม?',
     lowOp: 'โปร่งใสเมื่อไม่ชี้', lowOpSub: 'จางเมื่อเมาส์ออก', opLabel: 'ความทึบ',
     noScratch: 'ปิดสแครตช์', noScratchSub: 'ล็อกแผ่น',
     fade: 'เฟดเปลี่ยนเพลง', fadeSub: 'เฟดระหว่างเพลง', fadeDur: 'เวลา',
@@ -789,7 +803,261 @@ const CF_I18N = {
   },
 };
 
+const CF_I18N_EXTRA = {
+  fr: {
+    myAlbums: 'Mes albums', myStations: 'Mes stations', myFollowing: 'Abonnements',
+    shMeAlbums: 'Tous tes albums', shUserAlbums: 'Albums du profil', shMeStations: 'Toutes tes stations', shStation: 'Toute la station', shMeFollowing: 'Titres des abonnements', shUserFollowing: 'Abonnements du profil',
+    loTitle: 'Moins souvent', loFromLikes: 'Moins souvent dans likes', loFromReposts: 'Moins souvent dans reposts', loFromAlbums: 'Moins souvent dans albums', loFromStations: 'Moins souvent dans stations', loFromPlaylist: 'Moins souvent dans la playlist', loFromPlaylists: 'Moins souvent dans playlists', loFromFollowing: 'Moins souvent dans abonnements',
+    loTrack: 'Moins souvent · Titre', loArtist: 'Moins souvent · Artiste',
+    loConfirm: 'Êtes-vous sûr ?', loCancel: 'Laisser tomber', loDesc: 'Ne plus proposer en shuffle pendant', loHidden: 'Masqué du shuffle',
+    loDurTitle: 'Fréquence « Moins souvent »', loDurSub: 'Durée avant de revoir titre/artiste', loDays: 'jours', loManage: 'Masqués', loClearAll: 'Tout réafficher', loNone: 'Aucun',
+    loD1: '1 jour', loD3: '3 jours', loW1: '1 semaine', loW2: '2 semaines', loW3: '3 semaines', loM1: '1 mois', loM2: '2 mois', loM3: '3 mois', loM4: '4 mois', loM5: '5 mois', loM6: '6 mois', loY1: '1 an', loCustom: 'Personnalisé',
+    starAsk: 'Tu apprécies le projet jusqu’ici ? N’hésite pas à mettre une étoile sur GitHub ou à me suivre sur X', starGh: 'Star GitHub', starX: 'Suivre sur X',
+    autoTrim: 'Découpe auto des silences', autoTrimSub: 'Coupe uniquement début et fin vides',
+    aiSkip: 'Passer les titres IA (bêta)', aiSkipSub: 'Pas fiable à 100 %', aiSkipped: 'Titre IA enregistré et passé', aiSkipLimit: 'Trop de titres IA d’affilée', aiBlocked: 'Enregistré comme IA · marque Non-IA dans •••', notAiLbl: 'Marquer comme Non-IA', notAiSub: 'Autoriser pour moi uniquement', notAiFlagSub: 'Bloqué comme IA · autoriser pour moi', notAiMarked: 'Marqué Non-IA ✓', notAiUnmark: 'Cliquer pour retirer le label', notAiSaved: 'Marqué Non-IA (personnel)', notAiRemoved: 'Label Non-IA retiré',
+    
+    accMenu: 'Changer de compte', accTitle: 'Comptes SoundCloud', accCurrent: 'Compte actif', accSave: 'Enregistrer', accSaved: 'Enregistré', accUpdate: 'Mettre à jour', accSwitch: 'Basculer', accAdd: 'Ajouter un compte', accEmpty: 'Aucun compte enregistré', accLocal: 'Stocké uniquement en local dans ton navigateur', accNotLogged: 'Non connecté', accRemoved: 'Compte retiré', accSavedToast: 'Compte enregistré', accNeedLogin: 'Connecte-toi d’abord',
+    lkResults: 'titres', lkIndexing: 'indexation', lkEmpty: 'Aucun titre liké ne correspond', lkPlayAll: 'Tout lire', lkShuffleRes: 'Mélanger', lkMore: 'Afficher plus',
+    errNet: 'Erreur réseau, réessaie', errPriv: 'Liste privée', errEmpty: 'Liste vide', errNone: 'Aucun titre lisible', errLogin: 'Connecte-toi d’abord', errReady: 'SoundCloud n’est pas prêt', errDsp: 'Moteur audio indisponible', errPanel: 'Erreur du panneau',
+    smartS: 'Recherche intelligente', smartSSub: 'Retrouve le bon titre malgré les fautes', srchFor: 'Résultats pour', srchInstead: 'Chercher plutôt', langAuto: 'Auto (SoundCloud)', close: 'Fermer', accFinish: 'Termine la connexion ici', accFail: 'Changement impossible, réessaie', findPh: 'Rechercher', findNone: 'Aucun résultat', obTitle: 'Découvre cloudFM', obBody: 'Clique ici pour ouvrir la radio FM, l’égaliseur, les paroles et ta file d’attente.', catGen: 'Général', catPlay: 'Lecture', catUi: 'Interface et commandes', catAnim: 'Animations et affichage', catPerf: 'Performance', catData: 'Données', catExp: 'Expérimental',
+  },
+  en: {
+    myAlbums: 'My albums', myStations: 'My stations', myFollowing: 'Following',
+    shMeAlbums: 'All your albums', shUserAlbums: 'Profile albums', shMeStations: 'All your stations', shStation: 'Full station', shMeFollowing: 'All following tracks', shUserFollowing: 'Profile following tracks',
+    loTitle: 'Less often', loFromLikes: 'Less often from likes', loFromReposts: 'Less often from reposts', loFromAlbums: 'Less often from albums', loFromStations: 'Less often from stations', loFromPlaylist: 'Less often from playlist', loFromPlaylists: 'Less often from playlists', loFromFollowing: 'Less often from following',
+    loTrack: 'Less often · Track', loArtist: 'Less often · Artist',
+    loConfirm: 'Are you sure?', loCancel: 'Nevermind', loDesc: 'Stop shuffling this into your queue for', loHidden: 'Hidden from shuffle',
+    loDurTitle: 'Less often duration', loDurSub: 'How long to hide tracks & artists', loDays: 'days', loManage: 'Hidden', loClearAll: 'Restore all', loNone: 'None',
+    loD1: '1 day', loD3: '3 days', loW1: '1 week', loW2: '2 weeks', loW3: '3 weeks', loM1: '1 month', loM2: '2 months', loM3: '3 months', loM4: '4 months', loM5: '5 months', loM6: '6 months', loY1: '1 year', loCustom: 'Custom',
+    starAsk: "You enjoy the project so far? Don't hesitate to star our project or follow me on X", starGh: 'Star GitHub', starX: 'Follow on X',
+    autoTrim: 'Auto-trim silence', autoTrimSub: 'Trims silent start & end only',
+    aiSkip: 'Skip AI tracks (beta)', aiSkipSub: 'Not 100% accurate', aiSkipped: 'Registered as AI & skipped', aiSkipLimit: 'Too many AI tracks in a row', aiBlocked: 'Registered as AI · label Not AI in •••', notAiLbl: 'Label as Not AI', notAiSub: 'Always allow for me only', notAiFlagSub: 'Blocked as AI · allow for me only', notAiMarked: 'Labeled Not AI ✓', notAiUnmark: 'Click to remove personal label', notAiSaved: 'Labeled as Not AI (personal)', notAiRemoved: 'Not AI label removed',
+    
+    accMenu: 'Switch account', accTitle: 'SoundCloud accounts', accCurrent: 'Active', accSave: 'Save account', accSaved: 'Saved', accUpdate: 'Update', accSwitch: 'Switch', accAdd: 'Add another account', accEmpty: 'No saved accounts yet', accLocal: 'Stored locally in your browser only', accNotLogged: 'Not signed in', accRemoved: 'Account removed', accSavedToast: 'Account saved', accNeedLogin: 'Sign in first',
+    lkResults: 'tracks', lkIndexing: 'indexing', lkEmpty: 'No liked tracks match', lkPlayAll: 'Play all', lkShuffleRes: 'Shuffle', lkMore: 'Show more',
+    errNet: 'Network error, try again', errPriv: 'Private list', errEmpty: 'Empty list', errNone: 'No playable tracks', errLogin: 'Sign in first', errReady: 'SoundCloud isn’t ready yet', errDsp: 'Audio engine unavailable', errPanel: 'Panel error',
+    smartS: 'Smart search', smartSSub: 'Finds the right track despite typos', srchFor: 'Showing results for', srchInstead: 'Search instead for', langAuto: 'Auto (SoundCloud)', close: 'Close', accFinish: 'Finish signing in here', accFail: 'Couldn’t switch, try again', findPh: 'Search', findNone: 'No results found', obTitle: 'Meet cloudFM', obBody: 'Click here to open the FM radio, equalizer, lyrics and your queue.', catGen: 'General', catPlay: 'Playback', catUi: 'Interface & controls', catAnim: 'Animations & display', catPerf: 'Performance', catData: 'Data', catExp: 'Experimental',
+  },
+  es: {
+    myAlbums: 'Mis álbumes', myStations: 'Mis emisoras', myFollowing: 'Siguiendo',
+    shMeAlbums: 'Todos tus álbumes', shUserAlbums: 'Álbumes del perfil', shMeStations: 'Todas tus emisoras', shStation: 'Toda la emisora', shMeFollowing: 'Temas de seguidos', shUserFollowing: 'Seguidos del perfil',
+    loTitle: 'Menos seguido', loFromLikes: 'Menos seguido en likes', loFromReposts: 'Menos seguido en reposts', loFromAlbums: 'Menos seguido en álbumes', loFromStations: 'Menos seguido en emisoras', loFromPlaylist: 'Menos seguido en playlist', loFromPlaylists: 'Menos seguido en playlists', loFromFollowing: 'Menos seguido en seguidos',
+    loTrack: 'Menos seguido · Tema', loArtist: 'Menos seguido · Artista',
+    loConfirm: '¿Estás seguro?', loCancel: 'Cancelar', loDesc: 'Ocultar del shuffle durante', loHidden: 'Oculto del shuffle',
+    loDurTitle: 'Duración «Menos seguido»', loDurSub: 'Tiempo sin repetir tema/artista', loDays: 'días', loManage: 'Ocultos', loClearAll: 'Restaurar todo', loNone: 'Ninguno',
+    loD1: '1 día', loD3: '3 días', loW1: '1 semana', loW2: '2 semanas', loW3: '3 semanas', loM1: '1 mes', loM2: '2 meses', loM3: '3 meses', loM4: '4 meses', loM5: '5 meses', loM6: '6 meses', loY1: '1 año', loCustom: 'Personalizado',
+    starAsk: '¿Te está gustando el proyecto? ¡No dudes en dejar una estrella en GitHub o seguirme en X!', starGh: 'GitHub', starX: 'Seguir en X',
+    autoTrim: 'Auto-recorte de silencio', autoTrimSub: 'Recorta solo inicio y final vacíos',
+    aiSkip: 'Saltar temas IA (beta)', aiSkipSub: 'No es 100% fiable', aiSkipped: 'Registrado como IA y saltado', aiSkipLimit: 'Demasiados temas IA seguidos', aiBlocked: 'Registrado como IA · márcalo No IA en •••', notAiLbl: 'Marcar como No IA', notAiSub: 'Permitir solo para mí', notAiFlagSub: 'Bloqueado como IA · permitir solo para mí', notAiMarked: 'Marcado No IA ✓', notAiUnmark: 'Clic para quitar la etiqueta', notAiSaved: 'Marcado como No IA (personal)', notAiRemoved: 'Etiqueta No IA quitada',
+    
+    accMenu: 'Cambiar de cuenta', accTitle: 'Cuentas de SoundCloud', accCurrent: 'Activa', accSave: 'Guardar cuenta', accSaved: 'Guardada', accUpdate: 'Actualizar', accSwitch: 'Cambiar', accAdd: 'Añadir otra cuenta', accEmpty: 'Sin cuentas guardadas', accLocal: 'Guardado solo localmente en tu navegador', accNotLogged: 'Sin sesión iniciada', accRemoved: 'Cuenta eliminada', accSavedToast: 'Cuenta guardada', accNeedLogin: 'Inicia sesión primero',
+    lkResults: 'temas', lkIndexing: 'indexando', lkEmpty: 'No hay likes que coincidan', lkPlayAll: 'Reproducir todo', lkShuffleRes: 'Aleatorio', lkMore: 'Mostrar más',
+    errNet: 'Error de red, inténtalo de nuevo', errPriv: 'Lista privada', errEmpty: 'Lista vacía', errNone: 'Ningún tema reproducible', errLogin: 'Inicia sesión primero', errReady: 'SoundCloud aún no está listo', errDsp: 'Motor de audio no disponible', errPanel: 'Error del panel',
+    smartS: 'Búsqueda inteligente', smartSSub: 'Encuentra el tema aunque haya errores', srchFor: 'Resultados de', srchInstead: 'Buscar mejor', langAuto: 'Auto (SoundCloud)', close: 'Cerrar', accFinish: 'Termina de iniciar sesión aquí', accFail: 'No se pudo cambiar, inténtalo de nuevo', findPh: 'Buscar', findNone: 'Sin resultados', obTitle: 'Descubre cloudFM', obBody: 'Haz clic aquí para abrir la radio FM, el ecualizador, las letras y tu cola.', catGen: 'General', catPlay: 'Reproducción', catUi: 'Interfaz y controles', catAnim: 'Animaciones y pantalla', catPerf: 'Rendimiento', catData: 'Datos', catExp: 'Experimental',
+  },
+  ar: {
+    myAlbums: 'ألبوماتي', myStations: 'محطاتي', myFollowing: 'المتابَعون',
+    shMeAlbums: 'كل ألبوماتك', shUserAlbums: 'ألبومات الملف', shMeStations: 'كل محطاتك', shStation: 'كل المحطة', shMeFollowing: 'مقاطع المتابَعين', shUserFollowing: 'متابَعو الملف',
+    loTitle: 'بشكل أقل', loFromLikes: 'أقل من الإعجابات', loFromReposts: 'أقل من إعادة النشر', loFromAlbums: 'أقل من الألبومات', loFromStations: 'أقل من المحطات', loFromPlaylist: 'أقل من القائمة', loFromPlaylists: 'أقل من القوائم', loFromFollowing: 'أقل من المتابَعين',
+    loTrack: 'أقل · المقطع', loArtist: 'أقل · الفنان',
+    loConfirm: 'هل أنت متأكد؟', loCancel: 'تراجع', loDesc: 'إخفاء من الخلط العشوائي لمدة', loHidden: 'مخفي من الخلط',
+    loDurTitle: 'مدة «بشكل أقل»', loDurSub: 'مدة إخفاء المقطع أو الفنان', loDays: 'أيام', loManage: 'المخفي', loClearAll: 'استعادة الكل', loNone: 'لا شيء',
+    loD1: 'يوم واحد', loD3: '3 أيام', loW1: 'أسبوع', loW2: 'أسبوعان', loW3: '3 أسابيع', loM1: 'شهر', loM2: 'شهران', loM3: '3 أشهر', loM4: '4 أشهر', loM5: '5 أشهر', loM6: '6 أشهر', loY1: 'سنة', loCustom: 'مخصص',
+    starAsk: 'هل يعجبك المشروع حتى الآن؟ لا تتردد في منحه نجمة على GitHub أو متابعتي على X', starGh: 'نجمة GitHub', starX: 'تابعني على X',
+    autoTrim: 'قص الصمت تلقائياً', autoTrimSub: 'يقص صمت البداية والنهاية فقط',
+    aiSkip: 'تخطي مقاطع AI (تجريبي)', aiSkipSub: 'ليس دقيقاً بنسبة 100%', aiSkipped: 'تم تسجيله كـ AI وتخطيه', aiSkipLimit: 'مقاطع AI كثيرة متتالية', aiBlocked: 'مسجل كـ AI · ضعه "ليس AI" من •••', notAiLbl: 'وسم كـ «ليس AI»', notAiSub: 'السماح لي وحدي حتى لو كان AI', notAiFlagSub: 'محظور كـ AI · السماح لي وحدي', notAiMarked: 'موسوم «ليس AI» ✓', notAiUnmark: 'انقر لإزالة الوسم الشخصي', notAiSaved: 'تم الوسم كـ «ليس AI» (شخصي)', notAiRemoved: 'تمت إزالة وسم «ليس AI»',
+    
+    accMenu: 'تبديل الحساب', accTitle: 'حسابات SoundCloud', accCurrent: 'نشط', accSave: 'حفظ الحساب', accSaved: 'محفوظ', accUpdate: 'تحديث', accSwitch: 'تبديل', accAdd: 'إضافة حساب آخر', accEmpty: 'لا توجد حسابات محفوظة', accLocal: 'محفوظ محلياً في متصفحك فقط', accNotLogged: 'غير مسجل الدخول', accRemoved: 'تمت إزالة الحساب', accSavedToast: 'تم حفظ الحساب', accNeedLogin: 'سجّل الدخول أولاً',
+    lkResults: 'مقاطع', lkIndexing: 'فهرسة', lkEmpty: 'لا توجد إعجابات مطابقة', lkPlayAll: 'تشغيل الكل', lkShuffleRes: 'خلط', lkMore: 'عرض المزيد',
+    errNet: 'خطأ في الشبكة، حاول مجددًا', errPriv: 'قائمة خاصة', errEmpty: 'القائمة فارغة', errNone: 'لا توجد مقاطع قابلة للتشغيل', errLogin: 'سجّل الدخول أولًا', errReady: 'SoundCloud ليس جاهزًا بعد', errDsp: 'محرك الصوت غير متاح', errPanel: 'خطأ في اللوحة',
+    smartS: 'بحث ذكي', smartSSub: 'يجد المقطع الصحيح رغم الأخطاء', srchFor: 'عرض نتائج', srchInstead: 'ابحث بدلاً من ذلك عن', langAuto: 'تلقائي (SoundCloud)', close: 'إغلاق', accFinish: 'أكمل تسجيل الدخول هنا', accFail: 'تعذّر التبديل، حاول مجدداً', findPh: 'بحث', findNone: 'لا توجد نتائج', obTitle: 'تعرّف على cloudFM', obBody: 'انقر هنا لفتح راديو FM والمعادل والكلمات وقائمة التشغيل.', catGen: 'عام', catPlay: 'التشغيل', catUi: 'الواجهة والتحكم', catAnim: 'الحركة والعرض', catPerf: 'الأداء', catData: 'البيانات', catExp: 'تجريبي',
+  },
+  de: {
+    myAlbums: 'Meine Alben', myStations: 'Meine Sender', myFollowing: 'Gefolgt',
+    shMeAlbums: 'Alle deine Alben', shUserAlbums: 'Profil-Alben', shMeStations: 'Alle deine Sender', shStation: 'Ganzer Sender', shMeFollowing: 'Tracks der Gefolgten', shUserFollowing: 'Gefolgte des Profils',
+    loTitle: 'Seltener', loFromLikes: 'Seltener aus Likes', loFromReposts: 'Seltener aus Reposts', loFromAlbums: 'Seltener aus Alben', loFromStations: 'Seltener aus Sendern', loFromPlaylist: 'Seltener aus Playlist', loFromPlaylists: 'Seltener aus Playlists', loFromFollowing: 'Seltener aus Gefolgt',
+    loTrack: 'Seltener · Track', loArtist: 'Seltener · Artist',
+    loConfirm: 'Bist du sicher?', loCancel: 'Abbrechen', loDesc: 'Im Shuffle ausblenden für', loHidden: 'Im Shuffle ausgeblendet',
+    loDurTitle: '„Seltener“-Dauer', loDurSub: 'Wie lange ausblenden', loDays: 'Tage', loManage: 'Ausgeblendet', loClearAll: 'Alle zurücksetzen', loNone: 'Keine',
+    loD1: '1 Tag', loD3: '3 Tage', loW1: '1 Woche', loW2: '2 Wochen', loW3: '3 Wochen', loM1: '1 Monat', loM2: '2 Monate', loM3: '3 Monate', loM4: '4 Monate', loM5: '5 Monate', loM6: '6 Monate', loY1: '1 Jahr', loCustom: 'Benutzerdefiniert',
+    starAsk: 'Gefällt dir das Projekt bisher? Gib uns gern einen Stern auf GitHub oder folge mir auf X', starGh: 'GitHub Stern', starX: 'Auf X folgen',
+    autoTrim: 'Auto-Trim Stille', autoTrimSub: 'Schneidet nur leeren Anfang & Schluss',
+    aiSkip: 'KI-Tracks überspringen (Beta)', aiSkipSub: 'Nicht 100 % zuverlässig', aiSkipped: 'Als KI gespeichert & übersprungen', aiSkipLimit: 'Zu viele KI-Tracks hintereinander', aiBlocked: 'Als KI gesperrt · in ••• als „Kein KI“ markieren', notAiLbl: 'Als „Kein KI“ markieren', notAiSub: 'Nur für mich erlauben', notAiFlagSub: 'Als KI gesperrt · nur für mich erlauben', notAiMarked: 'Als „Kein KI“ markiert ✓', notAiUnmark: 'Klicken zum Entfernen', notAiSaved: 'Als „Kein KI“ markiert (persönlich)', notAiRemoved: '„Kein KI“-Markierung entfernt',
+    
+    accMenu: 'Konto wechseln', accTitle: 'SoundCloud-Konten', accCurrent: 'Aktiv', accSave: 'Konto speichern', accSaved: 'Gespeichert', accUpdate: 'Aktualisieren', accSwitch: 'Wechseln', accAdd: 'Weiteres Konto hinzufügen', accEmpty: 'Noch keine Konten gespeichert', accLocal: 'Nur lokal im Browser gespeichert', accNotLogged: 'Nicht angemeldet', accRemoved: 'Konto entfernt', accSavedToast: 'Konto gespeichert', accNeedLogin: 'Zuerst anmelden',
+    lkResults: 'Tracks', lkIndexing: 'indiziere', lkEmpty: 'Keine passenden Likes gefunden', lkPlayAll: 'Alle abspielen', lkShuffleRes: 'Mischen', lkMore: 'Mehr anzeigen',
+    errNet: 'Netzwerkfehler, versuch es erneut', errPriv: 'Private Liste', errEmpty: 'Leere Liste', errNone: 'Keine abspielbaren Tracks', errLogin: 'Melde dich zuerst an', errReady: 'SoundCloud ist noch nicht bereit', errDsp: 'Audio-Engine nicht verfügbar', errPanel: 'Panel-Fehler',
+    smartS: 'Intelligente Suche', smartSSub: 'Findet den Track trotz Tippfehlern', srchFor: 'Ergebnisse für', srchInstead: 'Stattdessen suchen nach', langAuto: 'Auto (SoundCloud)', close: 'Schließen', accFinish: 'Anmeldung hier abschließen', accFail: 'Wechsel fehlgeschlagen, erneut versuchen', findPh: 'Suchen', findNone: 'Keine Ergebnisse', obTitle: 'Das ist cloudFM', obBody: 'Klicke hier für UKW-Radio, Equalizer, Songtexte und deine Warteschlange.', catGen: 'Allgemein', catPlay: 'Wiedergabe', catUi: 'Oberfläche & Steuerung', catAnim: 'Animation & Anzeige', catPerf: 'Leistung', catData: 'Daten', catExp: 'Experimentell',
+  },
+  ja: {
+    myAlbums: 'マイアルバム', myStations: 'マイステーション', myFollowing: 'フォロー中',
+    shMeAlbums: '全アルバム', shUserAlbums: 'アルバム一覧', shMeStations: '全ステーション', shStation: 'ステーション全体', shMeFollowing: 'フォロー中の全曲', shUserFollowing: 'フォロー中の曲',
+    loTitle: '表示を減らす', loFromLikes: 'いいねから減らす', loFromReposts: 'リポストから減らす', loFromAlbums: 'アルバムから減らす', loFromStations: 'ステーションから減らす', loFromPlaylist: 'プレイリストから減らす', loFromPlaylists: '全プレイリストから減らす', loFromFollowing: 'フォロー中から減らす',
+    loTrack: '減らす · 曲', loArtist: '減らす · アーティスト',
+    loConfirm: 'よろしいですか？', loCancel: 'やめる', loDesc: 'シャッフルから除外する期間:', loHidden: 'シャッフルから除外',
+    loDurTitle: '除外期間', loDurSub: '曲・アーティストを隠す期間', loDays: '日', loManage: '除外中', loClearAll: 'すべて解除', loNone: 'なし',
+    loD1: '1日', loD3: '3日', loW1: '1週間', loW2: '2週間', loW3: '3週間', loM1: '1か月', loM2: '2か月', loM3: '3か月', loM4: '4か月', loM5: '5か月', loM6: '6か月', loY1: '1年', loCustom: 'カスタム',
+    starAsk: 'cloudFMを楽しんでいますか？GitHubでスターやXのフォローをぜひお願いします', starGh: 'GitHubスター', starX: 'Xをフォロー',
+    autoTrim: '無音の自動トリム', autoTrimSub: '冒頭と末尾の無音のみカット',
+    aiSkip: 'AI曲をスキップ (ベータ)', aiSkipSub: '100%正確ではありません', aiSkipped: 'AI曲として登録・スキップ', aiSkipLimit: 'AI曲が連続しすぎています', aiBlocked: 'AI曲としてブロック済み · •••で「非AI」指定可', notAiLbl: '「非AI」としてラベル付け', notAiSub: '自分だけ再生を許可', notAiFlagSub: 'AIブロック中 · 自分だけ許可', notAiMarked: '非AIラベル済み ✓', notAiUnmark: 'クリックでラベル解除', notAiSaved: '非AIとして保存しました（自分専用）', notAiRemoved: '非AIラベルを解除しました',
+    
+    accMenu: 'アカウント切替', accTitle: 'SoundCloud アカウント', accCurrent: '使用中', accSave: 'アカウント保存', accSaved: '保存済み', accUpdate: '更新', accSwitch: '切替', accAdd: '別のアカウントを追加', accEmpty: '保存済みアカウントなし', accLocal: 'ブラウザ内にローカル保存のみ', accNotLogged: '未ログイン', accRemoved: 'アカウントを削除しました', accSavedToast: 'アカウントを保存しました', accNeedLogin: '先にログインしてください',
+    lkResults: '曲', lkIndexing: '読み込み中', lkEmpty: '一致するいいね曲がありません', lkPlayAll: 'すべて再生', lkShuffleRes: 'シャッフル', lkMore: 'もっと見る',
+    errNet: '通信エラー。もう一度お試しください', errPriv: '非公開リスト', errEmpty: 'リストは空です', errNone: '再生できる曲がありません', errLogin: '先にログインしてください', errReady: 'SoundCloudの準備ができていません', errDsp: 'オーディオエンジンを利用できません', errPanel: 'パネルエラー',
+    smartS: 'スマート検索', smartSSub: '入力ミスがあっても曲を見つけます', srchFor: '次の検索結果を表示中', srchInstead: '元の検索語で検索', langAuto: '自動 (SoundCloud)', close: '閉じる', accFinish: 'ここでログインを完了してください', accFail: '切り替えできません。もう一度お試しください', findPh: '検索', findNone: '結果なし', obTitle: 'cloudFMへようこそ', obBody: 'ここをクリックすると、FMラジオ、イコライザー、歌詞、再生キューが開きます。', catGen: '一般', catPlay: '再生', catUi: '画面と操作', catAnim: 'アニメーションと表示', catPerf: 'パフォーマンス', catData: 'データ', catExp: '試験運用',
+  },
+  ko: {
+    myAlbums: '내 앨범', myStations: '내 스테이션', myFollowing: '팔로잉',
+    shMeAlbums: '내 모든 앨범', shUserAlbums: '프로필 앨범', shMeStations: '내 모든 스테이션', shStation: '전체 스테이션', shMeFollowing: '팔로잉 전체 트랙', shUserFollowing: '프로필 팔로잉 트랙',
+    loTitle: '덜 자주 듣기', loFromLikes: '좋아요에서 덜 자주', loFromReposts: '리포스트에서 덜 자주', loFromAlbums: '앨범에서 덜 자주', loFromStations: '스테이션에서 덜 자주', loFromPlaylist: '플레이리스트에서 덜 자주', loFromPlaylists: '플레이리스트에서 덜 자주', loFromFollowing: '팔로잉에서 덜 자주',
+    loTrack: '덜 자주 · 트랙', loArtist: '덜 자주 · 아티스트',
+    loConfirm: '정말 숨길까요?', loCancel: '취소', loDesc: '셔플에서 제외할 기간:', loHidden: '셔플에서 제외됨',
+    loDurTitle: '덜 자주 기간', loDurSub: '트랙/아티스트 제외 기간', loDays: '일', loManage: '제외됨', loClearAll: '모두 복원', loNone: '없음',
+    loD1: '1일', loD3: '3일', loW1: '1주', loW2: '2주', loW3: '3주', loM1: '1개월', loM2: '2개월', loM3: '3개월', loM4: '4개월', loM5: '5개월', loM6: '6개월', loY1: '1년', loCustom: '직접 입력',
+    starAsk: '프로젝트가 마음에 드시나요? GitHub 스타를 눌러주시거나 X에서 팔로우해 주세요', starGh: 'GitHub 스타', starX: 'X 팔로우',
+    autoTrim: '무음 자동 자르기', autoTrimSub: '시작과 끝의 무음만 자동 제거',
+    aiSkip: 'AI 트랙 건너뛰기 (베타)', aiSkipSub: '100% 정확하지 않음', aiSkipped: 'AI로 등록 및 건너뜀', aiSkipLimit: '연속 AI 트랙이 너무 많습니다', aiBlocked: 'AI로 차단됨 · •••에서 "비AI" 표시 가능', notAiLbl: '비AI로 표시', notAiSub: '나만 재생 허용', notAiFlagSub: 'AI 차단됨 · 나만 허용', notAiMarked: '비AI 표시됨 ✓', notAiUnmark: '클릭하여 표시 해제', notAiSaved: '비AI로 표시됨 (개인 설정)', notAiRemoved: '비AI 표시 해제됨',
+    
+    accMenu: '계정 전환', accTitle: 'SoundCloud 계정', accCurrent: '사용 중', accSave: '계정 저장', accSaved: '저장됨', accUpdate: '업데이트', accSwitch: '전환', accAdd: '다른 계정 추가', accEmpty: '저장된 계정 없음', accLocal: '브라우저 로컬에만 저장됩니다', accNotLogged: '로그인되지 않음', accRemoved: '계정 삭제됨', accSavedToast: '계정 저장됨', accNeedLogin: '먼저 로그인하세요',
+    lkResults: '트랙', lkIndexing: '인덱싱', lkEmpty: '일치하는 좋아요 트랙이 없습니다', lkPlayAll: '모두 재생', lkShuffleRes: '셔플', lkMore: '더 보기',
+    errNet: '네트워크 오류, 다시 시도하세요', errPriv: '비공개 목록', errEmpty: '빈 목록', errNone: '재생 가능한 트랙 없음', errLogin: '먼저 로그인하세요', errReady: 'SoundCloud가 아직 준비되지 않았습니다', errDsp: '오디오 엔진을 사용할 수 없음', errPanel: '패널 오류',
+    smartS: '스마트 검색', smartSSub: '오타가 있어도 곡을 찾습니다', srchFor: '다음 검색 결과 표시', srchInstead: '원래 검색어로 검색', langAuto: '자동 (SoundCloud)', close: '닫기', accFinish: '여기서 로그인을 완료하세요', accFail: '전환하지 못했습니다. 다시 시도하세요', findPh: '검색', findNone: '결과 없음', obTitle: 'cloudFM을 만나보세요', obBody: '여기를 클릭하면 FM 라디오, 이퀄라이저, 가사, 재생 대기열이 열립니다.', catGen: '일반', catPlay: '재생', catUi: '화면 및 컨트롤', catAnim: '애니메이션 및 표시', catPerf: '성능', catData: '데이터', catExp: '실험실',
+  },
+  pt: {
+    loTitle: 'Menos vezes', loConfirm: 'Tem certeza?', loCancel: 'Cancelar', loDurTitle: 'Duração "Menos vezes"', loDays: 'dias', loCustom: 'Personalizado',
+    starAsk: 'Está gostando do projeto até agora? Dê uma estrela no GitHub ou me siga no X', starGh: 'GitHub', starX: 'Seguir no X',
+    autoTrim: 'Corte automático de silêncio', autoTrimSub: 'Corta apenas início e fim vazios',
+    aiSkip: 'Pular faixas de IA (beta)', aiSkipSub: 'Não é 100% preciso', aiSkipped: 'Registrada como IA e pulada', aiBlocked: 'Bloqueada como IA · marque Não-IA em •••', notAiLbl: 'Marcar como Não-IA', notAiSub: 'Permitir só para mim', notAiFlagSub: 'Bloqueada como IA · permitir só para mim', notAiMarked: 'Marcada Não-IA ✓', notAiUnmark: 'Clique para remover', notAiSaved: 'Marcada como Não-IA (pessoal)', notAiRemoved: 'Rótulo Não-IA removido', accMenu: 'Trocar de conta', accTitle: 'Contas SoundCloud',
+    
+    lkResults: 'faixas', lkIndexing: 'indexando', lkEmpty: 'Nenhuma curtida encontrada', lkPlayAll: 'Tocar tudo', lkShuffleRes: 'Aleatório', lkMore: 'Mostrar mais',
+    errNet: 'Erro de rede, tente de novo', errPriv: 'Lista privada', errEmpty: 'Lista vazia', errNone: 'Nenhuma faixa reproduzível', errLogin: 'Entre na sua conta primeiro', errReady: 'O SoundCloud ainda não está pronto', errDsp: 'Motor de áudio indisponível', errPanel: 'Erro do painel',
+    smartS: 'Busca inteligente', smartSSub: 'Acha a faixa mesmo com erros', srchFor: 'Resultados para', srchInstead: 'Buscar por', langAuto: 'Auto (SoundCloud)', close: 'Fechar', accFinish: 'Termine de entrar aqui', accFail: 'Não foi possível trocar, tente de novo', findPh: 'Buscar', findNone: 'Nenhum resultado', obTitle: 'Conheça o cloudFM', obBody: 'Clique aqui para abrir a rádio FM, o equalizador, as letras e sua fila.', catGen: 'Geral', catPlay: 'Reprodução', catUi: 'Interface e controles', catAnim: 'Animações e exibição', catPerf: 'Desempenho', catData: 'Dados', catExp: 'Experimental',
+  },
+  it: {
+    loTitle: 'Meno spesso', loConfirm: 'Sei sicuro?', loCancel: 'Annulla', loDurTitle: 'Durata "Meno spesso"', loDays: 'giorni', loCustom: 'Personalizzato',
+    starAsk: 'Ti piace il progetto finora? Lascia una stella su GitHub o seguimi su X', starGh: 'GitHub', starX: 'Segui su X',
+    autoTrim: 'Taglio automatico silenzi', autoTrimSub: 'Taglia solo inizio e fine vuoti',
+    aiSkip: 'Salta brani IA (beta)', aiSkipSub: 'Non affidabile al 100%', aiSkipped: 'Registrato come IA e saltato', aiBlocked: 'Bloccato come IA · segna Non-IA in •••', notAiLbl: 'Segna come Non-IA', notAiSub: 'Consenti solo per me', notAiFlagSub: 'Bloccato come IA · consenti solo per me', notAiMarked: 'Segnato Non-IA ✓', notAiUnmark: 'Clicca per rimuovere', notAiSaved: 'Segnato come Non-IA (personale)', notAiRemoved: 'Etichetta Non-IA rimossa', accMenu: 'Cambia account', accTitle: 'Account SoundCloud',
+    
+    lkResults: 'brani', lkIndexing: 'indicizzazione', lkEmpty: 'Nessun brano nei Mi piace', lkPlayAll: 'Riproduci tutto', lkShuffleRes: 'Casuale', lkMore: 'Mostra altri',
+    errNet: 'Errore di rete, riprova', errPriv: 'Lista privata', errEmpty: 'Lista vuota', errNone: 'Nessun brano riproducibile', errLogin: 'Accedi prima', errReady: 'SoundCloud non è ancora pronto', errDsp: 'Motore audio non disponibile', errPanel: 'Errore del pannello',
+    smartS: 'Ricerca intelligente', smartSSub: 'Trova il brano anche con errori', srchFor: 'Risultati per', srchInstead: 'Cerca invece', langAuto: 'Auto (SoundCloud)', close: 'Chiudi', accFinish: 'Completa l’accesso qui', accFail: 'Cambio non riuscito, riprova', findPh: 'Cerca', findNone: 'Nessun risultato', obTitle: 'Scopri cloudFM', obBody: 'Clicca qui per aprire radio FM, equalizzatore, testi e coda.', catGen: 'Generale', catPlay: 'Riproduzione', catUi: 'Interfaccia e controlli', catAnim: 'Animazioni e schermo', catPerf: 'Prestazioni', catData: 'Dati', catExp: 'Sperimentale',
+  },
+  ru: {
+    loTitle: 'Пореже', loConfirm: 'Вы уверены?', loCancel: 'Отмена', loDurTitle: 'Срок «Пореже»', loDays: 'дн.', loCustom: 'Свой',
+    starAsk: 'Нравится проект? Поставьте звезду на GitHub или подпишитесь на меня в X', starGh: 'GitHub', starX: 'X',
+    autoTrim: 'Автообрезка тишины', autoTrimSub: 'Только пустое начало и конец',
+    aiSkip: 'Пропуск ИИ-треков (бета)', aiSkipSub: 'Не 100% точно', aiSkipped: 'Записан как ИИ и пропущен', aiBlocked: 'Заблокирован как ИИ · отметь «Не ИИ» в •••', notAiLbl: 'Отметить как «Не ИИ»', notAiSub: 'Разрешить только для себя', notAiFlagSub: 'Заблокирован как ИИ · разрешить для себя', notAiMarked: 'Отмечено «Не ИИ» ✓', notAiUnmark: 'Нажмите, чтобы убрать', notAiSaved: 'Отмечено «Не ИИ» (лично)', notAiRemoved: 'Метка «Не ИИ» снята', accMenu: 'Сменить аккаунт', accTitle: 'Аккаунты SoundCloud',
+    
+    lkResults: 'треков', lkIndexing: 'индексация', lkEmpty: 'Ничего не найдено в лайках', lkPlayAll: 'Слушать все', lkShuffleRes: 'Перемешать', lkMore: 'Показать ещё',
+    errNet: 'Ошибка сети, попробуйте ещё раз', errPriv: 'Закрытый список', errEmpty: 'Список пуст', errNone: 'Нет доступных треков', errLogin: 'Сначала войдите', errReady: 'SoundCloud ещё не готов', errDsp: 'Аудиодвижок недоступен', errPanel: 'Ошибка панели',
+    smartS: 'Умный поиск', smartSSub: 'Находит трек даже с опечатками', srchFor: 'Показаны результаты по запросу', srchInstead: 'Искать вместо этого', langAuto: 'Авто (SoundCloud)', close: 'Закрыть', accFinish: 'Завершите вход здесь', accFail: 'Не удалось сменить, повторите', findPh: 'Поиск', findNone: 'Ничего не найдено', obTitle: 'Знакомьтесь: cloudFM', obBody: 'Нажмите здесь, чтобы открыть FM-радио, эквалайзер, тексты и очередь.', catGen: 'Общие', catPlay: 'Воспроизведение', catUi: 'Интерфейс и управление', catAnim: 'Анимация и экран', catPerf: 'Производительность', catData: 'Данные', catExp: 'Эксперименты',
+  },
+  zh: {
+    loTitle: '减少出现', loConfirm: '确定吗？', loCancel: '算了', loDurTitle: '减少出现时长', loDays: '天', loCustom: '自定义',
+    starAsk: '喜欢这个项目吗？欢迎在 GitHub 点赞加星或在 X 上关注我', starGh: 'GitHub 加星', starX: '关注 X',
+    autoTrim: '自动裁剪静音', autoTrimSub: '仅裁剪开头与结尾空白',
+    aiSkip: '跳过 AI 歌曲（测试版）', aiSkipSub: '非 100% 准确', aiSkipped: '已标记为 AI 并跳过', aiBlocked: '已屏蔽为 AI · 可在 ••• 标记为“非 AI”', notAiLbl: '标记为非 AI', notAiSub: '仅对自己允许播放', notAiFlagSub: '已屏蔽为 AI · 仅对自己允许', notAiMarked: '已标记为非 AI ✓', notAiUnmark: '点击移除个人标记', notAiSaved: '已标记为非 AI（仅个人）', notAiRemoved: '已移除非 AI 标记', accMenu: '切换账号', accTitle: 'SoundCloud 账号',
+    
+    lkResults: '首曲目', lkIndexing: '索引中', lkEmpty: '未找到匹配的喜欢曲目', lkPlayAll: '全部播放', lkShuffleRes: '随机播放', lkMore: '显示更多',
+    errNet: '网络错误，请重试', errPriv: '私密列表', errEmpty: '列表为空', errNone: '没有可播放的歌曲', errLogin: '请先登录', errReady: 'SoundCloud 尚未就绪', errDsp: '音频引擎不可用', errPanel: '面板错误',
+    smartS: '智能搜索', smartSSub: '输错字也能找到歌曲', srchFor: '正在显示以下结果', srchInstead: '仍然搜索', langAuto: '自动 (SoundCloud)', close: '关闭', accFinish: '请在此完成登录', accFail: '切换失败，请重试', findPh: '搜索', findNone: '没有结果', obTitle: '认识 cloudFM', obBody: '点击这里打开 FM 电台、均衡器、歌词和播放队列。', catGen: '常规', catPlay: '播放', catUi: '界面与控制', catAnim: '动画与显示', catPerf: '性能', catData: '数据', catExp: '实验性',
+  },
+  tr: {
+    loTitle: 'Daha az göster', loConfirm: 'Emin misin?', loCancel: 'Vazgeç', loDurTitle: 'Daha az süresi', loDays: 'gün', loCustom: 'Özel',
+    starAsk: 'Projeyi beğendin mi? GitHub’da yıldız vermeyi veya X’te takip etmeyi unutma', starGh: 'GitHub', starX: 'X’te takip et',
+    autoTrim: 'Sessizliği otomatik kırp', autoTrimSub: 'Sadece boş başlangıç ve sonu kırpar',
+    aiSkip: 'Yapay zeka parçalarını atla (beta)', aiSkipSub: '%100 doğru değil', aiSkipped: 'AI olarak kaydedildi ve atlandı', aiBlocked: 'AI olarak engellendi · ••• içinde AI değil seç', notAiLbl: 'AI değil olarak işaretle', notAiSub: 'Yalnızca benim için izin ver', notAiFlagSub: 'AI engelli · yalnızca benim için izin ver', notAiMarked: 'AI değil işaretli ✓', notAiUnmark: 'Etiketi kaldırmak için tıkla', notAiSaved: 'AI değil olarak işaretlendi (kişisel)', notAiRemoved: 'AI değil etiketi kaldırıldı', accMenu: 'Hesap değiştir', accTitle: 'SoundCloud Hesapları',
+    
+    lkResults: 'parça', lkIndexing: 'dizinleniyor', lkEmpty: 'Eşleşen beğeni bulunamadı', lkPlayAll: 'Hepsini çal', lkShuffleRes: 'Karıştır', lkMore: 'Daha fazla',
+    errNet: 'Ağ hatası, tekrar dene', errPriv: 'Gizli liste', errEmpty: 'Liste boş', errNone: 'Çalınabilir parça yok', errLogin: 'Önce giriş yap', errReady: 'SoundCloud henüz hazır değil', errDsp: 'Ses motoru kullanılamıyor', errPanel: 'Panel hatası',
+    smartS: 'Akıllı arama', smartSSub: 'Yazım hatalarına rağmen parçayı bulur', srchFor: 'Şunun sonuçları:', srchInstead: 'Bunun yerine ara:', langAuto: 'Otomatik (SoundCloud)', close: 'Kapat', accFinish: 'Girişi burada tamamla', accFail: 'Geçiş yapılamadı, tekrar dene', findPh: 'Ara', findNone: 'Sonuç yok', obTitle: 'cloudFM ile tanış', obBody: 'FM radyo, ekolayzer, şarkı sözleri ve sıranı açmak için buraya tıkla.', catGen: 'Genel', catPlay: 'Oynatma', catUi: 'Arayüz ve kontroller', catAnim: 'Animasyon ve görünüm', catPerf: 'Performans', catData: 'Veriler', catExp: 'Deneysel',
+  },
+  hi: {
+    loTitle: 'कम दिखाएं', loConfirm: 'क्या आप सुनिश्चित हैं?', loCancel: 'रहने दें', loDurTitle: 'अवधि', loDays: 'दिन', loCustom: 'कस्टम',
+    starAsk: 'क्या आपको यह प्रोजेक्ट पसंद आ रहा है? GitHub पर स्टार दें या X पर फॉलो करें', starGh: 'GitHub', starX: 'X पर फॉलो करें',
+    autoTrim: 'ऑटो-ट्रिम साइलेंस', autoTrimSub: 'सिर्फ़ शुरुआत और अंत की ख़ामोशी काटें',
+    aiSkip: 'AI ट्रैक स्किप करें (बीटा)', aiSkipSub: '100% सटीक नहीं', aiSkipped: 'AI के रूप में दर्ज और स्किप किया गया', aiBlocked: 'AI ब्लॉक · ••• में "AI नहीं" चुनें', notAiLbl: '"AI नहीं" लेबल करें', notAiSub: 'केवल मेरे लिए अनुमति दें', notAiFlagSub: 'AI ब्लॉक · केवल मेरे लिए अनुमति दें', notAiMarked: 'AI नहीं लेबल ✓', notAiUnmark: 'लेबल हटाने के लिए क्लिक करें', notAiSaved: '"AI नहीं" सहेजा गया (निजी)', notAiRemoved: '"AI नहीं" लेबल हटाया गया', accMenu: 'अकाउंट बदलें', accTitle: 'SoundCloud अकाउंट',
+    
+    lkResults: 'ट्रैक', lkIndexing: 'इंडेक्स हो रहा है', lkEmpty: 'कोई पसंद किया गया ट्रैक नहीं मिला', lkPlayAll: 'सभी चलाएं', lkShuffleRes: 'शफ़ल', lkMore: 'और दिखाएं',
+    errNet: 'नेटवर्क त्रुटि, फिर कोशिश करें', errPriv: 'निजी सूची', errEmpty: 'सूची खाली है', errNone: 'चलाने योग्य कोई ट्रैक नहीं', errLogin: 'पहले साइन इन करें', errReady: 'SoundCloud अभी तैयार नहीं है', errDsp: 'ऑडियो इंजन उपलब्ध नहीं', errPanel: 'पैनल त्रुटि',
+    smartS: 'स्मार्ट खोज', smartSSub: 'गलत वर्तनी पर भी सही ट्रैक ढूंढता है', srchFor: 'इसके परिणाम', srchInstead: 'इसके बजाय खोजें', langAuto: 'ऑटो (SoundCloud)', close: 'बंद करें', accFinish: 'यहाँ साइन इन पूरा करें', accFail: 'स्विच नहीं हुआ, फिर कोशिश करें', findPh: 'खोजें', findNone: 'कोई नतीजा नहीं', obTitle: 'cloudFM से मिलें', obBody: 'FM रेडियो, इक्वलाइज़र, बोल और कतार खोलने के लिए यहाँ क्लिक करें।', catGen: 'सामान्य', catPlay: 'प्लेबैक', catUi: 'इंटरफ़ेस और नियंत्रण', catAnim: 'ऐनिमेशन और डिस्प्ले', catPerf: 'परफ़ॉर्मेंस', catData: 'डेटा', catExp: 'प्रायोगिक',
+  },
+  th: {
+    loTitle: 'แสดงน้อยลง', loConfirm: 'แน่ใจหรือไม่?', loCancel: 'ยกเลิก', loDurTitle: 'ระยะเวลาซ่อน', loDays: 'วัน', loCustom: 'กำหนดเอง',
+    starAsk: 'ชอบโปรเจกต์นี้ไหม? ฝากกดดาวบน GitHub หรือติดตามฉันบน X ได้เลย', starGh: 'GitHub', starX: 'ติดตาม X',
+    autoTrim: 'ตัดความเงียบอัตโนมัติ', autoTrimSub: 'ตัดเฉพาะช่วงเงียบต้นและท้ายเพลง',
+    aiSkip: 'ข้ามเพลง AI (เบต้า)', aiSkipSub: 'อาจไม่แม่นยำ 100%', aiSkipped: 'บันทึกเป็น AI และข้ามแล้ว', aiBlocked: 'ถูกบล็อกเป็น AI · กด "ไม่ใช่ AI" ใน •••', notAiLbl: 'ระบุว่าไม่ใช่ AI', notAiSub: 'อนุญาตให้เล่นเฉพาะของฉัน', notAiFlagSub: 'บล็อกเป็น AI · อนุญาตเฉพาะของฉัน', notAiMarked: 'ระบุว่าไม่ใช่ AI ✓', notAiUnmark: 'คลิกเพื่อยกเลิกป้าย', notAiSaved: 'บันทึกว่าไม่ใช่ AI แล้ว (ส่วนตัว)', notAiRemoved: 'ลบป้ายไม่ใช่ AI แล้ว', accMenu: 'สลับบัญชี', accTitle: 'บัญชี SoundCloud',
+    
+    lkResults: 'เพลง', lkIndexing: 'กำลังจัดดัชนี', lkEmpty: 'ไม่พบเพลงที่ถูกใจที่ตรงกัน', lkPlayAll: 'เล่นทั้งหมด', lkShuffleRes: 'สุ่มเล่น', lkMore: 'แสดงเพิ่มเติม',
+    errNet: 'เครือข่ายขัดข้อง ลองอีกครั้ง', errPriv: 'รายการส่วนตัว', errEmpty: 'รายการว่าง', errNone: 'ไม่มีเพลงที่เล่นได้', errLogin: 'เข้าสู่ระบบก่อน', errReady: 'SoundCloud ยังไม่พร้อม', errDsp: 'เอนจินเสียงใช้งานไม่ได้', errPanel: 'แผงขัดข้อง',
+    smartS: 'ค้นหาอัจฉริยะ', smartSSub: 'หาเพลงเจอแม้พิมพ์ผิด', srchFor: 'แสดงผลลัพธ์สำหรับ', srchInstead: 'ค้นหาแทนด้วย', langAuto: 'อัตโนมัติ (SoundCloud)', close: 'ปิด', accFinish: 'เข้าสู่ระบบให้เสร็จที่นี่', accFail: 'สลับไม่สำเร็จ ลองอีกครั้ง', findPh: 'ค้นหา', findNone: 'ไม่พบผลลัพธ์', obTitle: 'รู้จักกับ cloudFM', obBody: 'คลิกที่นี่เพื่อเปิดวิทยุ FM อีควอไลเซอร์ เนื้อเพลง และคิวของคุณ', catGen: 'ทั่วไป', catPlay: 'การเล่น', catUi: 'หน้าตาและการควบคุม', catAnim: 'แอนิเมชันและการแสดงผล', catPerf: 'ประสิทธิภาพ', catData: 'ข้อมูล', catExp: 'ทดลอง',
+  },
+};
+for (const k in CF_I18N_EXTRA) if (CF_I18N[k]) Object.assign(CF_I18N[k], CF_I18N_EXTRA[k]);
+
 function cfT(lang, k) {
   const d = CF_I18N[lang] || CF_I18N.fr;
-  return d[k] != null ? d[k] : (CF_I18N.fr[k] != null ? CF_I18N.fr[k] : k);
+  return d[k] != null ? d[k] : (CF_I18N.en && CF_I18N.en[k] != null ? CF_I18N.en[k] : (CF_I18N.fr[k] != null ? CF_I18N.fr[k] : k));
+}
+
+/* Animations en boucle : le pas est posé sur l'animation elle-même, le navigateur ne redessine alors qu'à chaque pas
+   au lieu de chaque image de l'écran (240 par seconde sur un écran 240 Hz). Durée d'un pas en ms. */
+const CF_PAS = { p5Fall: 42, cfEq: 70, cfW: 70, cfW0: 70, cfFleurCloud: 100, cfOrbPulse: 140, cfMxToxic: 140, cfMxLed: 140, cfMxDisc: 140, cfHoloFlicker: 65, cfHoloScan: 16.67, cfPopHoloScan: 16.67, cfHoloRadar: 33, cfCdSheen: 50, p5ShA: 180, p5ShB: 180 };
+function cfPas(racine) {
+  racine.addEventListener('animationstart', e => {
+    const p = CF_PAS[e.animationName], el = e.target; if (!p || !el || !el.getAnimations) return;
+    for (const a of el.getAnimations({ subtree: !!e.pseudoElement })) {
+      if (a.animationName !== e.animationName) continue;
+      try { a.effect.updateTiming({ easing: `steps(${Math.max(1, Math.round(a.effect.getTiming().duration / p))})` }); } catch (x) {}
+    }
+  });
+}
+/* ---------- Persona 5 : mots en lettres découpées (fenêtre et popup) ----------
+   Chaque lettre reçoit sa police, sa taille et son inclinaison, toujours les mêmes pour un même mot. Le texte lu par les lecteurs
+   d'écran reste intact, et les écritures dont les lettres se lient (arabe, thaï, hindi) gardent leur mot entier. */
+function cfLetters(root, sel) {
+  const OK = /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{N}\p{P}\p{S}\s\u30fc]+$/u, KIND = [0, 2, 0, 1, 3, 0, 2, 4, 1, 0, 3];
+  const make = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  let on = false, mo = null, ro = null;
+  const cut = el => {
+    if (el.querySelector(':scope > .rn')) return;
+    const t = el.textContent; if (!t.trim()) return;
+    el.setAttribute('aria-label', t);
+    const out = make('span', 'rn'); out.setAttribute('aria-hidden', 'true');
+    if (!OK.test(t)) { out.classList.add('whole'); out.textContent = t; }
+    else t.split(/\s+/).filter(Boolean).forEach((w, n) => {
+      const word = make('span', 'rnw');
+      [...w].forEach((c, i) => {
+        const low = c.toLowerCase(), k = (low.codePointAt(0) * 31 + i * 17 + w.length * 7 + n * 5) % 97, small = i > 0 && k % 3 === 0 && 'aeinrtmu'.includes(low);
+        const e = make('i', 'r' + KIND[k % 11] + (small ? ' lo' : ''), small ? low : low === 'ß' ? c : c.toUpperCase());
+        e.style.cssText = `--r:${k % 13 - 6}deg;--s:${(0.92 + k % 7 * 0.035).toFixed(3)};--y:${((k % 5 - 2) * 0.4).toFixed(1)}px;--n:${i}`;
+        word.append(e);
+      });
+      out.append(word);
+    });
+    el.replaceChildren(out);
+  };
+  /* Les onglets tiennent toujours sur une ligne, même dans les langues aux mots longs */
+  const fit = () => { for (const bar of root.querySelectorAll('.tabs')) {
+    const room = bar.clientWidth - 20; if (room < 60) continue;
+    bar.style.setProperty('--tk', 1);
+    let need = 0; for (const b of bar.children) if (b.tagName === 'BUTTON') need += b.offsetWidth + 3;
+    bar.style.setProperty('--tk', Math.max(0.58, Math.min(1, room / need)).toFixed(3));
+  } };
+  return want => {
+    if (want === on) return; on = want;
+    const els = root.querySelectorAll(sel);
+    if (on) {
+      if (!document.getElementById('cf-fonts-p5')) { const l = make('link'); l.id = 'cf-fonts-p5'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Anton&family=Archivo:ital,wght@0,800;0,900;1,900&family=Bowlby+One&family=Playfair+Display:ital,wght@1,900&display=swap'; document.head.append(l); }
+      mo = new MutationObserver(ms => { let tabs = false; for (const m of ms) if (m.target.matches(sel)) { cut(m.target); tabs = tabs || m.target.matches('.tabs button'); } if (tabs) fit(); });
+      for (const el of els) { if (el.matches('.word')) el.textContent = 'cloudFM'; cut(el); mo.observe(el, { childList: true }); }
+      ro = new ResizeObserver(fit); for (const bar of root.querySelectorAll('.tabs')) ro.observe(bar);
+      document.fonts.addEventListener('loadingdone', fit); fit();
+    } else {
+      mo.disconnect(); ro.disconnect(); document.fonts.removeEventListener('loadingdone', fit);
+      for (const el of els) { if (!el.querySelector(':scope > .rn')) continue; const t = el.getAttribute('aria-label'); el.removeAttribute('aria-label'); if (el.matches('.word')) el.innerHTML = 'cloud<b>FM</b>'; else el.textContent = t; }
+      for (const bar of root.querySelectorAll('.tabs')) bar.style.removeProperty('--tk');
+    }
+  };
 }

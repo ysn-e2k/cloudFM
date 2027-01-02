@@ -19,10 +19,10 @@
   const loadPop = (k, d) => { try { const v = localStorage.getItem(k); return v != null ? v : d; } catch (e) { return d; } };
   const savePop = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const initTab = loadPop('cloudfm.popup.tab', 'f');
-  let state = null, tab = (initTab === 'l' || initTab === 'r') ? initTab : 'f', lang = loadPop('cloudfm.popup.lang', 'fr'), curTheme = 'dark', lyFull = false, seeking = false, draggingVol = false, lastVol = 0.8;
+  let state = null, tab = (initTab === 'l' || initTab === 'r') ? initTab : 'f', lang = loadPop('cloudfm.popup.lang', 'en'), curTheme = 'dark', lyFull = false, seeking = false, draggingVol = false, lastVol = 0.8;
   const setLyFull = v => { lyFull = !!v; savePop('cloudfm.popup.lyFull', lyFull ? '1' : '0'); $('app').classList.toggle('ly-full', lyFull); $('lyExp').setAttribute('aria-expanded', lyFull); };
   let lastTrackId = null, lastQueueSig = '', lastQVer = -1, cachedQueue = null, lyrTrackId = undefined, lyrData = null, lyrAct = -1, lyrFollow = true, lyrOff = 0, lastLyrVer = -1, renderedLyrVer = -1, stateTs = 0, lyrTickTmr = 0, lyAnim = null;
-  let lastTagTxt = '', lastTitleTxt = '', lastArtistTxt = '', lastPlayFlag = null, lastRep = '', lastVolPct = -1, lastSeekV = -1, lastCurStr = '', lastDurStr = '', lastModeRadio = null, lastDeep = null, lastArtSrc = '', lastRm = null, pipOn = false, toastT = 0;
+  let lastTagTxt = '', lastTitleTxt = '', lastArtistTxt = '', lastPlayFlag = null, lastRep = '', lastVolPct = -1, lastSeekV = -1, lastCurStr = '', lastDurStr = '', lastModeRadio = null, lastDeep = null, lastArtSrc = '', lastRm = null, lastUltra = false, pipOn = false, toastT = 0;
   const lastSliderVal = {};
   const tr = k => cfT(lang, k);
 
@@ -35,7 +35,7 @@
     el.textContent = msg; el.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2200);
   }
-  const POP_THEMES = ['light', 'y2k', 'fleur', 'win95', 'cyber', 'matrix', 'glass', 'holo'];
+  const POP_THEMES = ['light', 'y2k', 'fleur', 'win95', 'cyber', 'matrix', 'glass', 'holo', 'persona5', 'lace'];
   function syncLgInd(el, animate) {
     if (!el) return;
     let ind = el.querySelector(':scope > .lg-ind');
@@ -77,12 +77,15 @@
     syncLgInd(document.querySelector('.tabs'), animate);
     syncLgInd(document.querySelector('.seg'), animate);
   }
+  cfPas(document);
+  const p5Letters = cfLetters(document, '.tabs button, .brand .word, .empty-sc h2');
   function applyTheme(th) {
     const t = POP_THEMES.includes(th) ? th : 'dark';
     curTheme = t;
+    p5Letters(t === 'persona5');
     for (const c of POP_THEMES) document.documentElement.classList.toggle(c, t === c);
     try { localStorage.setItem('cloudfm.theme', t); } catch (e) {}
-    postPip({ __cfPip: 'meta', theme: t, rtl: lang === 'ar' });
+    postPip({ __cfPip: 'meta', theme: t, rtl: lang === 'ar', ultra: lastUltra });
     requestAnimationFrame(() => syncAllLgInd(false));
   }
   {
@@ -99,7 +102,7 @@
     document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
     for (const el of document.querySelectorAll('[data-i]')) el.textContent = tr(el.dataset.i);
     if (lastRep) renderRepeat(lastRep, true);
-    postPip({ __cfPip: 'meta', theme: curTheme, rtl: l === 'ar' });
+    postPip({ __cfPip: 'meta', theme: curTheme, rtl: l === 'ar', ultra: lastUltra });
     requestAnimationFrame(() => syncAllLgInd(false));
   }
   applyLang(lang);
@@ -370,9 +373,10 @@
     inp.addEventListener('pointerup', end); inp.addEventListener('pointercancel', end);
   }
 
-  let qAnchorTop = 0, qCurEl = null, qAnim = null, lastQFirstIdx = 0, hadInitQ = false;
+  let qAnchorTop = 0, qCurEl = null, qAnim = null, qJumpLock = false, lastQFirstIdx = 0, hadInitQ = false;
   const qY = () => (qAnim && $('qIn') ? new DOMMatrixReadOnly(getComputedStyle($('qIn')).transform).m42 : 0);
   function detachQAnim() {
+    qJumpLock = false;
     if (!qAnim) return;
     const box = $('qList'), y = qY();
     qAnim.cancel(); qAnim = null;
@@ -381,39 +385,45 @@
   function updateQJump() {
     const jb = $('qJump'), box = $('qList');
     if (!jb || !box) return;
-    if (qAnim || !qCurEl || !qCurEl.isConnected) { jb.classList.remove('show'); jb.tabIndex = -1; return; }
+    if (qAnim || qJumpLock || !qCurEl || !qCurEl.isConnected) { jb.classList.remove('show'); jb.tabIndex = -1; return; }
     const st = box.scrollTop, H = box.clientHeight, diff = st - qAnchorTop;
     const out = qCurEl.offsetTop + qCurEl.offsetHeight < st + 10 || qCurEl.offsetTop > st + H - 10 || Math.abs(diff) > 120;
     jb.classList.toggle('show', out); jb.classList.toggle('down', diff < 0); jb.tabIndex = out ? 0 : -1;
   }
-  function smoothScrollQ(el, from, to, ms = 520) {
+  function smoothScrollQ(el, from, to, ms = 400, lockJump = false) {
     const qIn = $('qIn');
     if (qAnim) { qAnim.cancel(); qAnim = null; }
     const maxSt = Math.max(0, el.scrollHeight - el.clientHeight);
     from = clamp(from, 0, maxSt); to = clamp(to, 0, maxSt);
     el.scrollTop = to;
     const d = to - from;
-    if (!qIn || (state && state.s && state.s.reduceMotion) || !ms || Math.abs(d) < 0.5 || document.hidden) { updateQJump(); return; }
+    if (!qIn || (state && state.s && state.s.reduceMotion) || !ms || Math.abs(d) < 0.5 || document.hidden) { qJumpLock = false; updateQJump(); return; }
+    qJumpLock = !!lockJump;
     if ($('qJump')) { $('qJump').classList.remove('show'); $('qJump').tabIndex = -1; }
     const a = qAnim = qIn.animate(
       [{ transform: `translate3d(0,${d.toFixed(1)}px,0)` }, { transform: 'translate3d(0,0,0)' }],
-      { duration: ms, easing: 'cubic-bezier(.3,.55,.15,1)' }
+      { duration: ms, easing: 'cubic-bezier(.22,.65,.2,1)' }
     );
-    a.onfinish = () => { if (qAnim === a) { qAnim = null; updateQJump(); } };
+    a.onfinish = () => { if (qAnim === a) { qAnim = null; qJumpLock = false; updateQJump(); } };
   }
   $('qList').addEventListener('scroll', () => { if (!qAnim) updateQJump(); }, { passive: true });
-  for (const ev of ['wheel', 'pointerdown', 'touchstart']) $('qList').addEventListener(ev, () => { if (qAnim) { detachQAnim(); updateQJump(); } }, { passive: true });
-  if ($('qJump')) $('qJump').addEventListener('click', () => { const box = $('qList'); smoothScrollQ(box, box.scrollTop - qY(), qAnchorTop, 520); });
+  for (const ev of ['wheel', 'pointerdown', 'touchstart']) $('qList').addEventListener(ev, () => { if (qAnim || qJumpLock) { detachQAnim(); updateQJump(); } }, { passive: true });
+  if ($('qJump')) $('qJump').addEventListener('click', () => { const box = $('qList'); smoothScrollQ(box, box.scrollTop - qY(), qAnchorTop, 360, true); });
 
   function renderQueue(scrollToCur) {
     if (!state || tab !== 'f') return;
     const q = cachedQueue || [];
-    const sig = q.map(x => `${x.idx}:${x.id}:${x.cur ? 1 : 0}:${x.past ? 1 : 0}`).join('|') + ':' + (state.playing ? 1 : 0) + ':' + lang;
+    const sig = q.map(x => `${x.idx}:${x.id}:${x.cur ? 1 : 0}:${x.past ? 1 : 0}`).join('|') + ':' + lang;
     if (sig === lastQueueSig) {
-      if (scrollToCur && qCurEl) { const box = $('qList'); smoothScrollQ(box, box.scrollTop - qY(), qAnchorTop, 480); }
+      const cSvg = qCurEl && qCurEl.querySelector('.cplay svg');
+      if (cSvg) cSvg.innerHTML = state.playing ? PAUSE_ICO : PLAY_ICO;
+      if ((scrollToCur || qJumpLock) && qCurEl) { const box = $('qList'); smoothScrollQ(box, box.scrollTop - qY(), qAnchorTop, qJumpLock ? 280 : 400, qJumpLock); }
       return;
     }
     lastQueueSig = sig;
+    const wasJump = qJumpLock;
+    const curItemObj = q.find(x => x.cur);
+    const prevEq4 = curItemObj && qCurEl && qCurEl.dataset.cid === String(curItemObj.id) ? qCurEl.querySelector('.eq4') : null;
     const box = $('qList'), qIn = $('qIn');
     const visScroll = box.scrollTop - qY();
     if (qAnim) { qAnim.cancel(); qAnim = null; }
@@ -424,6 +434,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'qrow' + (item.cur ? ' cur' : item.past ? ' past' : '');
+      if (item.cur) btn.dataset.cid = String(item.id);
       const cov = document.createElement('span');
       cov.className = 'cov' + (item.img ? '' : ' no');
       if (item.img) { const im = document.createElement('img'); im.src = item.img; im.alt = ''; im.loading = 'lazy'; im.onerror = () => { im.remove(); cov.classList.add('no'); }; cov.append(im); }
@@ -434,9 +445,9 @@
       rt.append(b, it);
       const rd = document.createElement('span'); rd.className = 'rd'; rd.textContent = fmtT(item.dur);
       btn.append(cov, rt);
-      if (item.cur) { const eq4 = document.createElement('span'); eq4.className = 'eq4'; eq4.innerHTML = '<i></i><i></i><i></i><i></i>'; btn.append(eq4); }
+      if (item.cur) { const eq4 = prevEq4 || (() => { const e = document.createElement('span'); e.className = 'eq4'; e.innerHTML = '<i></i><i></i><i></i><i></i>'; return e; })(); btn.append(eq4); }
       btn.append(rd);
-      btn.addEventListener('click', () => { if (item.cur) send({ type: 'toggle' }).then(poll); else send({ type: 'playQueueIdx', idx: item.idx }).then(poll); });
+      btn.addEventListener('click', () => { if (item.cur) send({ type: 'toggle' }).then(applyState); else send({ type: 'playQueueIdx', idx: item.idx }).then(applyState); });
       if (item.cur) { curEl = btn; prevEl = lastBtn; }
       lastBtn = btn;
       frag.append(btn);
@@ -448,9 +459,11 @@
     const rowH = prevEl ? prevEl.offsetHeight : (curEl ? curEl.offsetHeight : 50);
     const fromScroll = hadInitQ ? Math.max(0, visScroll - (firstIdx - prevFirst) * rowH) : 0;
     lastQFirstIdx = firstIdx;
-    qAnchorTop = prevEl ? prevEl.offsetTop : 0;
-    if (scrollToCur && curEl) {
-      if (hadInitQ) smoothScrollQ(box, fromScroll, qAnchorTop, 520);
+    qAnchorTop = prevEl ? prevEl.offsetTop : (curEl ? Math.max(0, curEl.offsetTop - 4) : 0);
+    if (wasJump && curEl) {
+      box.scrollTop = qAnchorTop; qJumpLock = false; updateQJump();
+    } else if (scrollToCur && curEl) {
+      if (hadInitQ) smoothScrollQ(box, fromScroll, qAnchorTop, 400);
       else { box.scrollTop = qAnchorTop; updateQJump(); }
     } else { box.scrollTop = fromScroll; updateQJump(); }
     hadInitQ = true;
@@ -616,6 +629,8 @@
     if (st.repeat != null) renderRepeat(st.repeat);
     const rm = !!(st.s && st.s.reduceMotion);
     if (rm !== lastRm) { lastRm = rm; $('app').classList.toggle('rm', rm); }
+    const ultra = !!(st.s && st.s.ultra);
+    if (ultra !== lastUltra) { lastUltra = ultra; $('app').classList.toggle('ultra', ultra); postPip({ __cfPip: 'meta', theme: curTheme, rtl: lang === 'ar', ultra }); }
     const trk = st.track, trackChanged = !!(trk && trk.id !== lastTrackId);
     if (trackChanged) lastTrackId = trk.id;
     const tagT = isPlay ? tr('playing') : trk ? tr('paused') : tr('stopped');

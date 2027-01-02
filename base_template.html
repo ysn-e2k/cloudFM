@@ -400,7 +400,7 @@ select.tin option,select.tin optgroup{background:#1d1e20;color:#eceeec}
 .prow .ib:disabled{opacity:.35;pointer-events:none}
 .vwrap{position:relative;display:flex;padding-left:40px;overflow-x:auto;scrollbar-width:none}
 .vwrap .cap{position:absolute;left:0;font-size:11px;color:#a7aba7}
-.vwrap .sc{position:absolute;left:0;width:30px;text-align:right;transform:translateY(-50%);font:500 9px/1 var(--mono);color:#8f938f}
+.vwrap .sc{position:absolute;left:0;margin-top:var(--pt,0);width:30px;text-align:right;transform:translateY(-50%);font:500 9px/1 var(--mono);color:#8f938f}
 .vwrap canvas{position:absolute;pointer-events:none}
 .vb{position:relative;flex:1 0 27px;display:flex;flex-direction:column;align-items:center;z-index:1}
 .vb .gv{font:500 9.5px/20px var(--mono);color:#dfe1de;height:20px}
@@ -1959,7 +1959,7 @@ const bands = EQ_F.map((f, i) => { const s = vslider(eqv, { label: EQ_L[i] + ' H
 const big = [['Préampli', -24, 12, 0, 0.5, () => E.pre, v => { E.pre = r1(v); eqEdit(); }, [12, 6, 0, -6, -12, -18, -24], 'Volume avant l’égaliseur, en dB'], ['Largeur', 0, 3, 1, 0.1, () => E.w, v => { E.w = r1(v); eqUI(); }, [3, 2.5, 2, 1.5, 1, 0.5, 0], 'Combien d’octaves de bandes voisines suivent quand tu bouges une bande (0 : la bande seule)']].map(([l, lo, hi, zero, step, get, set, sc, tip]) => { const s = vslider($('eqb'), { label: l, lo, hi, zero, step, get, set }); s.c.title = tip; for (const v of sc) { const e = h('span', 'sc', (hi === 3 ? v.toFixed(1).replace('.', ',') : String(v)).replace('-', '−')); e.style.top = 20 + 210 * (1 - (v - lo) / (hi - lo)) + 'px'; s.c.append(e); } s.c.append(h('span', 'hz', l)); return s; });
 function advDraw() {
   const vis = shown(), a = E.st - 1, b = a + E.rg - 1; bands.forEach((s, i) => { const k = vis.indexOf(i); s.c.hidden = k < 0; s.c.classList.toggle('in', k >= a && k <= b); s.draw(gfmt); }); big[0].draw(gfmt); big[1].draw(gfmt);
-  const cv = eqv.querySelector('canvas'), w = eqv.scrollWidth - 40; Object.assign(cv.style, { left: '40px', top: '20px', width: w + 'px', height: '210px' }); const [g, W, H] = fit(cv); g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.06)'; for (const v of [15, 7.5, 0, -7.5, -15]) g.fillRect(0, Math.min(H - 1, Math.round(vy(v) / 100 * H)), W, 1);
+  const cv = eqv.querySelector('canvas'), cs = getComputedStyle(eqv), pt = parseFloat(cs.paddingTop) || 0, w = eqv.scrollWidth - 40 - (parseFloat(cs.paddingRight) || 0); eqv.style.setProperty('--pt', pt + 'px'); Object.assign(cv.style, { left: '40px', top: 20 + pt + 'px', width: w + 'px', height: '210px' }); const [g, W, H] = fit(cv); g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.06)'; for (const v of [15, 7.5, 0, -7.5, -15]) g.fillRect(0, Math.min(H - 1, Math.round(vy(v) / 100 * H)), W, 1);
   const fs = A.ctx ? A.ctx.sampleRate : 48000, x = solveEq(E.g, fs), n = vis.length, lf = vis.map(i => Math.log(EQ_F[i])), pitch = W / n; g.globalAlpha = 0.5;
   plot(g, pitch / 2, W - pitch / 2, H, X => { const u = X / pitch - 0.5, i = clamp(Math.floor(u), 0, n - 2); return clamp(vy(eqResp(x, Math.exp(lf[i] + (lf[i + 1] - lf[i]) * (u - i)), fs)) / 100 * H, 1, H - 1); }, E.on, 1.5); g.globalAlpha = 1;
 }

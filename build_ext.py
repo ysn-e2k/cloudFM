@@ -1,6 +1,6 @@
 import json, math, os, re, shutil, struct, zipfile, zlib
 
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(DIR) if os.path.basename(DIR) == 'extension-source' else DIR
 BASE_HTML = os.path.join(DIR, 'base_template.html')
@@ -190,7 +190,7 @@ eqm = rep(
      '<span>×2 = 0 dB</span><span><span data-i="eqCur">Actuel</span> : <b id="eqCur"></b></span>'),
 )
 
-html = rd('panel.html')
+html = re.sub(r'<!-- (@@(?:GO|STD)_(?:START|END)@@) -->', r'/* \1 */', rd('panel.html'))
 for k, v in dict(LYRICS=ly, EQ=eq, CROP=crop, EQM=eqm).items():
     html = html.replace('@@' + k + '@@', v)
 html = html.replace('class="view scr eqc" id="v-e"', 'class="view scr" id="v-e"').replace('class="view scr crop off" id="v-c"', 'class="view scr" id="v-c"')
@@ -203,7 +203,40 @@ js = rd('panel.js')
 B = lambda s: s.rstrip() + '\n'
 ael = ('document.activeElement', 'root.activeElement')
 lvs = B(sl("[-48, -36, -24", "const F_LO"))
-nam = B(rep(sl('const NOISE =', '/* ---------- bibliothèque'), ('fader fm', 'fader fm|cloudfm')))
+nam = B(rep(sl('const NOISE =', '/* ---------- bibliothèque'), ('fader fm', 'fader fm|cloudfm'))) + """function escRe(s) { return String(s).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'); }
+function lySearchParts(tr) {
+  if (!tr) return { artist: '', title: '', q: '' };
+  const rawArt = String(tr.artist || tr.by || '').trim();
+  const baseTitle = bare(tr.title || tr.show || '');
+  if (!rawArt || !baseTitle) return { artist: rawArt, title: baseTitle, q: [rawArt, baseTitle].filter(Boolean).join(' ') };
+  const parts = rawArt.split(/\\s*(?:,|&|;|\\/|×|\\+|\\band\\b|\\bfeat\\.?|\\bft\\.?|\\bfeaturing\\b|\\bwith\\b|\\bw\\/|\\/w|\\bx\\b)\\s*/i)
+    .map(p => p.trim()).filter(p => p.length >= 2);
+  const titleN = ' ' + norm(baseTitle) + ' ';
+  const matched = parts.filter(p => { const pn = norm(p); return pn.length >= 2 && titleN.includes(' ' + pn + ' '); });
+  if (!matched.length) return { artist: rawArt, title: baseTitle, q: [rawArt, baseTitle].filter(Boolean).join(' ') };
+  let cleaned = baseTitle;
+  // Supprime un suffixe de collab (/w, w/, with, feat., ft., featuring, prod.) quand il répète un artiste déjà présent
+  const colM = /\\s+(?:\\/w|w\\/|with|feat\\.?|ft\\.?|featuring|prod\\.?\\s*(?:by)?)\\s+(.+)$/i.exec(cleaned);
+  if (colM) {
+    const tailN = ' ' + norm(colM[1]) + ' ';
+    if (matched.some(p => tailN.includes(' ' + norm(p) + ' '))) cleaned = cleaned.slice(0, colM.index);
+  }
+  // Supprime les noms d'artistes dupliqués restants + connecteurs immédiatement adjacents
+  for (const p of matched.slice().sort((a, b) => b.length - a.length)) {
+    const re = new RegExp('(^|[\\\\s,&/+×\\\\-–—(])' + escRe(p) + '(?=$|[\\\\s,&/+×\\\\-–—)])', 'gi');
+    cleaned = cleaned.replace(re, '$1');
+  }
+  cleaned = cleaned
+    .replace(/\\s+(?:\\/w|w\\/|with|feat\\.?|ft\\.?|featuring|prod\\.?|by|&|\\+|×|x|,|\\/|[-–—])\\s*$/gi, '')
+    .replace(/^(?:\\/w|w\\/|with|feat\\.?|ft\\.?|featuring|&|\\+|×|x|,|\\/|[-–—])\\s+/gi, '')
+    .replace(/\\s*(?:,|&|\\+|×|[-–—])\\s*(?=(?:,|&|\\+|×|[-–—]|$))/g, ' ')
+    .replace(/\\s+/g, ' ')
+    .replace(/^[\\s,&/+×\\-–—]+|[\\s,&/+×\\-–—]+$/g, '')
+    .trim();
+  const finalTitle = cleaned || baseTitle;
+  return { artist: rawArt, title: finalTitle, q: [rawArt, finalTitle].filter(Boolean).join(' ') };
+}
+"""
 srt = B(rep(sl('function sortable(list, move)', "sortable($('qList')"), ("list.querySelectorAll('.row')", "list.querySelectorAll('.row.sort')")))
 
 # Paroles multi-sources + textes courts i18n
@@ -216,9 +249,9 @@ old_lrc_fn = sl('async function lrclib(params, signal)', 'function parseLrc(s)',
 lyr = lyr.replace(old_lrc_fn, "async function lrclib(params, signal) { return await fetchMultiLyrics(params, signal); }\n")
 old_af = sl('async function autoFind(tr, signal)', 'const keep =', lyr)
 new_af = """async function autoFind(tr, signal, fresh) {
-  const D = lyDur(tr), pool = [], seenId = new Set(), t0 = bare(tr.title), a0 = bare(tr.artist);
+  const D = lyDur(tr), pool = [], seenId = new Set(), sp = lySearchParts(tr), t0 = sp.title, a0 = bare(sp.artist);
   const pairs = [];
-  if (tr.artist) pairs.push([tr.artist, t0], [t0, tr.artist]);
+  if (sp.artist) pairs.push([sp.artist, t0], [t0, sp.artist]);
   else pairs.push(['', t0]);
   if (tr.alt) pairs.push([tr.alt, t0]);
   const push = list => {
@@ -229,7 +262,7 @@ new_af = """async function autoFind(tr, signal, fresh) {
       if (sc != null) { seenId.add(r.id); pool.push({ r, s: sc }); }
     }
   };
-  const q0 = [a0, t0].filter(Boolean).join(' ');
+  const q0 = sp.q || [a0, t0].filter(Boolean).join(' ');
   const req0 = a0 ? { track_name: t0, artist_name: a0, q: q0, duration: D, fresh: !!fresh } : { track_name: t0, q: t0, duration: D, fresh: !!fresh };
   push(await lrclib(Object.assign({ mode: 'lrclib' }, req0), signal));
   let b = best(pool, tr);
@@ -325,6 +358,8 @@ lyr = rep(
     ("toast('Paroles calées')", "toast(tr('synced'))"),
     ("$('lyCal').textContent = v ? 'Annuler' : 'Caler'; if (v) { $('lyFtTxt').textContent = 'Clique la ligne que tu entends.'; lyBounds(); }",
      "$('lyCal').textContent = v ? tr('cancel') : tr('lyCal'); if (v) { $('lyFtTxt').textContent = tr('lyClickLine'); lyBounds(); }"),
+    ("$('lyQ').value = tr ? [tr.artist, bare(tr.title)].filter(Boolean).join(' ') : '';",
+     "$('lyQ').value = tr ? lySearchParts(tr).q : '';"),
     ("$('lyFtTxt').textContent = 'Paroles décalées ?';", "$('lyFtTxt').textContent = tr('lyOff');"),
 )
 # Évite le conflit de nom entre le paramètre `tr` dans lyLoad/lyShow/autoFind et notre fonction globale `tr(k)` !
@@ -349,7 +384,10 @@ crp = rep(
     ("n.textContent = 'Gardé ';", "n.textContent = tr('cropKept') + ' ';"),
 )
 crp = rep(crp, (sl('function commitCut() {', 'for (const [i, k]', crp), """function commitCut() {
-  if (!A.id) return; const p = pos(), D = dur(); A.a = C_.a; A.b = C_.b; if (A.a <= 0.001 && A.b >= D - 0.001) delete CUTS[A.id]; else CUTS[A.id] = [+A.a.toFixed(2), A.b >= D - 0.001 ? null : +A.b.toFixed(2)]; store('cloudfm.coupes.v1', CUTS);
+  if (!A.id) return; const p = pos(), D = dur(); A.a = C_.a; A.b = C_.b;
+  if (A.a <= 0.001 && A.b >= D - 0.001) { delete CUTS[A.id]; if (A.autoCut) autoCutSkip.add(A.id); A.autoCut = false; }
+  else { A.autoCut = false; autoCutSkip.delete(A.id); CUTS[A.id] = [+A.a.toFixed(2), A.b >= D - 0.001 ? null : +A.b.toFixed(2)]; }
+  store('cloudfm.coupes.v1', CUTS);
   if (p < A.a - 0.05 || p > A.b - 0.05) seek(A.a); cropUI(); lyBounds(); kick();
 }
 """))
@@ -409,7 +447,7 @@ sure = B(rep(sl('function sure(b, f)', 'const trackMenu'), ("b.textContent = 'Su
 for k, v in dict(LVLSCALE=lvs, NAMES=nam, SORTABLE=srt, LYRICS_JS=lyr, CROP_JS=crp, EQ_JS=sure + equ, DRAW1=d1, DRAW2=d2).items():
     assert '@@' + k + '@@' in js, k
     js = js.replace('@@' + k + '@@', v.strip())
-assert '@@' not in js and '@@' not in html
+assert '@@' not in re.sub(r'@@(?:GO|ACC_MGR|STD)_(?:START|END)@@', '', js + html)
 
 util = (
     "const clamp = (v, a, b) => Math.min(b, Math.max(a, v));\n"
@@ -418,80 +456,55 @@ util = (
     "const num = n => String(n).replace(/\\B(?=(\\d{3})+$)/g, '\\u202f');\n"
 )
 q = lambda s: 'String.raw`' + s + '`' if '`' not in s and '${' not in s and '\\' not in s else json.dumps(s, ensure_ascii=False)
-core = rd('core.js')
+core_raw = rd('core.js')
+bg_raw = rd('background.js')
+bridge_raw = rd('bridge.js')
 def compact_js(s):
     s = re.sub(r'(?m)^[ \t]+', '', s)
     s = re.sub(r'\n{2,}', '\n', s)
     return s
-out = (
-    "/* cloudFM pour SoundCloud */\n"
-    "(() => {\n'use strict';\n"
-    "if (window.__cloudFM) return; const CF = window.__cloudFM = {};\n"
-    "const DSP = " + q(dsp) + ";\n"
-    "const CSS_ = " + q(css) + ";\n"
-    "const HTML_ = " + q(html) + ";\n"
-    + util + i18n_embed + compact_js(rd('phonetic.js')) + '\n' + compact_js(eqp)
-    + compact_js(core).replace("if (document.readyState === 'loading')", "@@FIN@@if (document.readyState === 'loading')", 1)
-)
-out = out.replace('@@FIN@@', compact_js(js) + "\n/* ---------- ressources ---------- */\n", 1) + '})();\n'
+# Deux éditions : complète (Go- et changement de compte) et web store (tout le reste).
+# Les blocs @@ACC_MGR_…@@ et @@GO_…@@ n'existent que dans la première, les blocs @@STD_…@@ que dans la seconde.
+def strip_full(s, keep):
+    for k, keep in (('ACC_MGR', keep), ('GO', keep), ('STD', not keep)):
+        a, z = r'/\*\s*@@' + k + r'_START@@\s*\*/', r'/\*\s*@@' + k + r'_END@@\s*\*/'
+        assert len(re.findall(a, s)) == len(re.findall(z, s)), 'Marqueurs ' + k
+        s = re.sub(a + '|' + z, '', s) if keep else re.sub(a + r'[\s\S]*?' + z, '', s)
+    return s
+GO_ONLY = ('goMinus', 'goPlus', 'goLock', 'goPaid', 'findAlt', 'altNotFound', 'goSnip', 'realUrl', 'goAlt', 'GoPlayer', 'audius', 'youtube-nocookie', 'declarativeNetRequest', 'doubleclick', 'isUserAdConsumer', 'dlTrack', 'dlGet', 'dlRow', 'openAccountModal', 'cf-acc-link', 'chrome.cookies', 'accSwitch')
+def check_store(name, s):
+    for w in GO_ONLY:
+        assert w not in s, f'{w} présent dans la version web store ({name})'
+# textes du changement de compte : inutiles sans lui
+def i18n_for(s, full):
+    return s if full else re.sub(r"\bacc[A-Z]\w*: '(?:[^'\\]|\\.)*',[ ]?", '', s)
+def build_radio_js(with_accounts):
+    core_v = strip_full(core_raw, with_accounts)
+    out = (
+        "/* cloudFM pour SoundCloud */\n"
+        "(() => {\n'use strict';\n"
+        "if (window.__cloudFM) return; const CF = window.__cloudFM = {};\n"
+        "const DSP = " + q(dsp) + ";\n"
+        "const CSS_ = " + q(css) + ";\n"
+        "const HTML_ = " + q(strip_full(html, with_accounts)) + ";\n"
+        + util + i18n_for(i18n_embed, with_accounts) + compact_js(rd('phonetic.js')) + '\n' + compact_js(rd('ai_model.js')) + '\n' + compact_js(eqp)
+        + compact_js(core_v).replace("if (document.readyState === 'loading')", "@@FIN@@if (document.readyState === 'loading')", 1)
+    )
+    out = out.replace('@@FIN@@', '\n'.join(compact_js(strip_full(rd(f), with_accounts)) for f in (('go_i18n.js', 'go.js', 'go_ads.js', 'go_dl.js') if with_accounts else ()) + ('menus.js', 'pages.js', 'search.js')) + '\n' + compact_js(strip_full(js, with_accounts)) + "\n/* ---------- ressources ---------- */\n", 1) + '})();\n'
+    for bad in ('#c7f557', '#b5e35a', '#a9cf4b', '#bfe85a', '#2f331d', '#9dbb52', '#6d7360', '199,245,87', '95, 223, 132', '190, 226, 86', 'CloudFM'):
+        assert bad not in out, f'Résidu interdit trouvé: {bad}'
+    if not with_accounts:
+        check_store('radio.js', out)
+    return out
 
-for bad in ('#c7f557', '#b5e35a', '#a9cf4b', '#bfe85a', '#2f331d', '#9dbb52', '#6d7360', '199,245,87', '95, 223, 132', '190, 226, 86', 'CloudFM'):
-    assert bad not in out, f'Résidu interdit trouvé: {bad}'
+radio_std = build_radio_js(False)
+radio_acc = build_radio_js(True)
 
-ext_dir = os.path.join(ROOT, 'extension')
-icons_dir = os.path.join(ext_dir, 'icons')
-os.makedirs(icons_dir, exist_ok=True)
-open(os.path.join(ext_dir, 'radio.js'), 'w', encoding='utf-8', newline='\n').write(out)
-
-for fname in ('i18n.js', 'background.js', 'bridge.js', 'pip.js', 'popup.html', 'popup.css', 'popup.js'):
-    shutil.copyfile(os.path.join(DIR, fname), os.path.join(ext_dir, fname))
-
-manifest = {
-    "manifest_version": 3,
-    "name": "cloudFM",
-    "short_name": "cloudFM",
-    "version": VERSION,
-    "description": "cloudFM · Radio FM, 20-band EQ, fullscreen & phonetic lyrics, custom themes, repeat, true shuffle & floating PiP for SoundCloud.",
-    "minimum_chrome_version": "111",
-    "permissions": ["tabs", "scripting", "storage"],
-    "host_permissions": [
-        "https://*/*",
-        "http://*/*",
-        "https://soundcloud.com/*",
-        "https://lrclib.net/*",
-        "https://genius.com/*",
-        "https://music.163.com/*",
-        "https://lyrics.kugou.com/*",
-        "https://api.lyrics.ovh/*",
-        "https://api.deezer.com/*",
-        "https://songbpm.com/*",
-        "https://translate.googleapis.com/*",
-        "https://clients5.google.com/*"
-    ],
-    "web_accessible_resources": [
-        {
-            "resources": ["popup.html", "popup.css", "popup.js", "i18n.js"],
-            "matches": ["http://*/*", "https://*/*"]
-        }
-    ],
-    "icons": {
-        "16": "icons/16.png",
-        "48": "icons/48.png",
-        "128": "icons/128.png"
-    },
-    "action": {
-        "default_title": "cloudFM",
-        "default_popup": "popup.html",
-        "default_icon": {
-            "16": "icons/16.png",
-            "48": "icons/48.png",
-            "128": "icons/128.png"
-        }
-    },
-    "background": {
-        "service_worker": "background.js"
-    },
-    "content_scripts": [
+def make_manifest(browser, with_accounts):
+    perms = ["tabs", "scripting", "storage"]
+    if with_accounts:
+        perms += ["cookies", "declarativeNetRequestWithHostAccess"]
+    cs = [
         {
             "matches": ["https://soundcloud.com/*"],
             "js": ["radio.js"],
@@ -502,11 +515,79 @@ manifest = {
             "matches": ["https://soundcloud.com/*"],
             "js": ["bridge.js"],
             "run_at": "document_start",
-            "world": "ISOLATED"
+        },
+        {
+            "matches": ["https://soundcloud.com/n/*"],
+            "js": ["frame.js"],
+            "run_at": "document_start",
+            "all_frames": True,
+            "world": "MAIN"
         }
     ]
-}
-json.dump(manifest, open(os.path.join(ext_dir, 'manifest.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=2)
+    if browser == 'chrome':
+        cs[1]["world"] = "ISOLATED"
+    if not with_accounts:
+        cs = [c for c in cs if c['js'] != ['frame.js']]  # n'existe que pour Go-
+    m = {
+        "manifest_version": 3,
+        "name": "cloudFM",
+        "short_name": "cloudFM",
+        "version": VERSION,
+        "description": "cloudFM · Radio FM, 20-band EQ, fullscreen & phonetic lyrics, custom themes, repeat, true shuffle & floating PiP for SoundCloud.",
+        "permissions": perms,
+        "host_permissions": [
+            "https://*/*",
+            "http://*/*",
+            "https://soundcloud.com/*",
+            "https://*.soundcloud.com/*",
+            "https://lrclib.net/*",
+            "https://genius.com/*",
+            "https://music.163.com/*",
+            "https://lyrics.kugou.com/*",
+            "https://api.lyrics.ovh/*",
+            "https://api.deezer.com/*",
+            "https://songbpm.com/*",
+            "https://translate.googleapis.com/*",
+            "https://clients5.google.com/*"
+        ],
+        "web_accessible_resources": [
+            {
+                "resources": ["popup.html", "popup.css", "popup.js", "i18n.js"],
+                "matches": ["http://*/*", "https://*/*"]
+            }
+        ],
+        "icons": {
+            "16": "icons/16.png",
+            "48": "icons/48.png",
+            "128": "icons/128.png"
+        },
+        "action": {
+            "default_title": "cloudFM",
+            "default_popup": "popup.html",
+            "default_icon": {
+                "16": "icons/16.png",
+                "48": "icons/48.png",
+                "128": "icons/128.png"
+            }
+        },
+        "background": (
+            {"scripts": ["background.js"]} if browser == 'firefox' else {"service_worker": "background.js"}
+        ),
+        "content_scripts": cs,
+    }
+    if browser == 'chrome':
+        m["minimum_chrome_version"] = "111"
+    else:
+        m["browser_specific_settings"] = {
+            "gecko": {
+                "id": "cloudfm-accounts@ysn-e2k.github.io" if with_accounts else "cloudfm@ysn-e2k.github.io",
+                "strict_min_version": "128.0",
+                "data_collection_permissions": {
+                    "required": ["none"]
+                }
+            }
+        }
+    return m
 
 # --- Génération des nouvelles icônes cloudFM (nuage orange + 4 barres FM sculptées) ---
 def write_png(path, w, h, rgba_rows):
@@ -530,14 +611,13 @@ def sdf_circle(x, y, cx, cy, r):
     return math.hypot(x - cx, y - cy) - r
 
 def in_cloud(x, y):
-    # Nuage géométrique net centré dans le carré [0..1]
     d1 = sdf_circle(x, y, 0.30, 0.57, 0.165)
     d2 = sdf_circle(x, y, 0.50, 0.43, 0.215)
     d3 = sdf_circle(x, y, 0.71, 0.56, 0.160)
     d4 = sdf_rrect(x, y, 0.505, 0.62, 0.275, 0.115, 0.09)
     return min(d1, d2, d3, d4) <= 0.0
 
-def render_icon(size):
+def render_icon(size, out_dir):
     bars = [
         (0.32, 0.585, 0.032, 0.085),
         (0.44, 0.540, 0.032, 0.130),
@@ -586,36 +666,96 @@ def render_icon(size):
                 row[px * 4 + 2] = min(255, int(round(ab / cnt)))
                 row[px * 4 + 3] = min(255, int(round(aa / n)))
         rows.append(row)
-    write_png(os.path.join(icons_dir, f'{size}.png'), size, size, rows)
+    write_png(os.path.join(out_dir, f'{size}.png'), size, size, rows)
 
+# Générer les icônes une fois dans extension/icons puis les copier dans les autres variantes
+ext_main = os.path.join(ROOT, 'extension')
+os.makedirs(os.path.join(ext_main, 'icons'), exist_ok=True)
 for sz in (16, 48, 128):
-    render_icon(sz)
+    render_icon(sz, os.path.join(ext_main, 'icons'))
+
+lisez_path = os.path.join(ext_main, 'LISEZMOI.txt')
+lisez_txt = open(lisez_path, encoding='utf-8').read() if os.path.exists(lisez_path) else ''
+LISEZ_FULL = '- Édition complète : Go- (alternatives Go+, blocage des pubs, téléchargement, chacun réglable) et changement de compte'
+lisez_txt = re.sub(r'^cloudFM v[\d.]+', 'cloudFM v' + VERSION, ''.join(l for l in lisez_txt.splitlines(True) if l.strip() != LISEZ_FULL))
+
+def write_variant(target_dir, browser, with_accounts):
+    os.makedirs(os.path.join(target_dir, 'icons'), exist_ok=True)
+    open(os.path.join(target_dir, 'radio.js'), 'w', encoding='utf-8', newline='\n').write(radio_acc if with_accounts else radio_std)
+    bg_out = strip_full(bg_raw, with_accounts)
+    br_out = strip_full(bridge_raw, with_accounts)
+    if not with_accounts:
+        for n, t in (('background.js', bg_out), ('bridge.js', br_out), ('i18n.js', i18n_for(rd('i18n.js'), False)), ('popup.js', rd('popup.js')), ('popup.html', rd('popup.html')), ('pip.js', rd('pip.js'))):
+            check_store(n, t)
+    open(os.path.join(target_dir, 'background.js'), 'w', encoding='utf-8', newline='\n').write(bg_out)
+    open(os.path.join(target_dir, 'bridge.js'), 'w', encoding='utf-8', newline='\n').write(br_out)
+    if not with_accounts and os.path.exists(os.path.join(target_dir, 'frame.js')):
+        os.remove(os.path.join(target_dir, 'frame.js'))
+    open(os.path.join(target_dir, 'i18n.js'), 'w', encoding='utf-8', newline='\n').write(i18n_for(rd('i18n.js'), with_accounts))
+    for fname in ('pip.js', 'popup.html', 'popup.css', 'popup.js') + (('frame.js',) if with_accounts else ()):
+        shutil.copyfile(os.path.join(DIR, fname), os.path.join(target_dir, fname))
+    if target_dir != ext_main:
+        for sz in (16, 48, 128):
+            shutil.copyfile(os.path.join(ext_main, 'icons', f'{sz}.png'), os.path.join(target_dir, 'icons', f'{sz}.png'))
+    if lisez_txt:
+        open(os.path.join(target_dir, 'LISEZMOI.txt'), 'w', encoding='utf-8', newline='\n').write(lisez_txt.rstrip('\n') + '\n' + (LISEZ_FULL + '\n' if with_accounts else ''))
+    json.dump(make_manifest(browser, with_accounts), open(os.path.join(target_dir, 'manifest.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=2)
+
+ext_std = os.path.join(ROOT, 'extension-standard')
+ext_ff_std = os.path.join(ROOT, 'extension-firefox')
+ext_ff_acc = os.path.join(ROOT, 'extension-firefox-accounts')
+
+write_variant(ext_main, 'chrome', True)
+write_variant(ext_std, 'chrome', False)
+write_variant(ext_ff_std, 'firefox', False)
+write_variant(ext_ff_acc, 'firefox', True)
 
 exp_dir = os.path.join(ROOT, 'export')
 os.makedirs(exp_dir, exist_ok=True)
-zip_path = os.path.join(exp_dir, 'cloudFM-SoundCloud.zip')
 zip_files = (
-    'LISEZMOI.txt', 'manifest.json', 'i18n.js', 'radio.js', 'background.js', 'bridge.js', 'pip.js',
+    'LISEZMOI.txt', 'manifest.json', 'i18n.js', 'radio.js', 'frame.js', 'background.js', 'bridge.js', 'pip.js',
     'popup.html', 'popup.css', 'popup.js',
     'icons/16.png', 'icons/48.png', 'icons/128.png'
 )
-with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-    for rel in zip_files:
-        fp = os.path.join(ext_dir, rel)
-        if os.path.exists(fp):
-            zf.write(fp, 'cloudFM-SoundCloud/' + rel)
+def pack_zip(src_dir, dst_zip, prefix='', include_lisez=True):
+    neuf = f'{os.path.splitext(dst_zip)[0]}-new.zip'
+    if os.path.exists(neuf):
+        os.remove(neuf)
+    try:
+        open(dst_zip, 'wb').close()
+    except OSError:  # ZIP chargé dans un Firefox ouvert : Windows le verrouille, on pose le nouveau à côté
+        print('ZIP en cours d\'utilisation, nouveau fichier :', os.path.basename(neuf))
+        dst_zip = neuf
+    with zipfile.ZipFile(dst_zip, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        for rel in zip_files:
+            if not include_lisez and rel == 'LISEZMOI.txt':
+                continue
+            fp = os.path.join(src_dir, rel)
+            if os.path.exists(fp):
+                zf.write(fp, prefix + rel)
+
+# GITHUB = édition complète ; STANDARD = édition du web store
+z_ch_std = os.path.join(exp_dir, 'cloudFM-Chrome-STANDARD.zip')
+z_ch_acc = os.path.join(exp_dir, 'cloudFM-Chrome-GITHUB.zip')
+z_ff_std = os.path.join(exp_dir, 'cloudFM-Firefox-STANDARD.zip')
+z_ff_acc = os.path.join(exp_dir, 'cloudFM-Firefox-GITHUB.zip')
+
+pack_zip(ext_std, z_ch_std, 'cloudFM-Chrome-STANDARD/', True)
+pack_zip(ext_main, z_ch_acc, 'cloudFM-Chrome-GITHUB/', True)
+# Firefox ZIPs keep manifest.json at archive root (directly loadable in about:debugging & AMO!)
+pack_zip(ext_ff_std, z_ff_std, '', False)
+pack_zip(ext_ff_acc, z_ff_acc, '', False)
 
 cws_dir = os.path.join(ROOT, 'chrome web store')
 cws_msg = ''
 if os.path.isdir(cws_dir):
     cws_zip = os.path.join(cws_dir, f'cloudFM-CWS-v{VERSION}.zip')
-    with zipfile.ZipFile(cws_zip, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        for rel in zip_files:
-            if rel == 'LISEZMOI.txt':
-                continue
-            fp = os.path.join(ext_dir, rel)
-            if os.path.exists(fp):
-                zf.write(fp, rel)
-    cws_msg = f', cws: {os.path.getsize(cws_zip)//1024} Ko'
-
-print(f'cloudFM v{VERSION} build OK -> radio.js: {len(out)//1024} Ko, zip: {os.path.getsize(zip_path)//1024} Ko{cws_msg}')
+    pack_zip(ext_std, cws_zip, '', False)
+    cws_msg = f", cws(std): {os.path.getsize(cws_zip)//1024} Ko"
+print(
+    f"cloudFM v{VERSION} build OK -> "
+    f"chrome-github: {os.path.getsize(z_ch_acc)//1024} Ko, "
+    f"chrome-standard: {os.path.getsize(z_ch_std)//1024} Ko, "
+    f"firefox-github: {os.path.getsize(z_ff_acc)//1024} Ko, "
+    f"firefox-standard: {os.path.getsize(z_ff_std)//1024} Ko" + cws_msg
+)

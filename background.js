@@ -54,6 +54,37 @@ async function fetchText(url, opts = {}) {
   }
 }
 
+/* ---------- Recherche YouTube : comprendre ce qu'on voulait dire ---------- */
+async function ytFind(req) {
+  const q = String(req.q || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  if (!q) return { list: [], corr: '' };
+  const html = await fetchText('https://www.youtube.com/results?hl=en&sp=EgIQAQ%3D%3D&search_query=' + encodeURIComponent(q), { timeout: 7000 });
+  const m = /var ytInitialData\s*=\s*(\{.*?\});<\/script>/s.exec(html);
+  if (!m) return { list: [], corr: '' };
+  let corr = '';
+  const out = [], todo = [JSON.parse(m[1])];
+  while (todo.length && out.length < 20) {
+    const n = todo.pop();
+    if (!n || typeof n !== 'object') continue;
+    const fix = n.showingResultsForRenderer || n.didYouMeanRenderer;
+    if (fix && fix.correctedQuery && !corr) corr = (fix.correctedQuery.runs || []).map(r => r.text).join('').replace(/\s+/g, ' ').trim();
+    const v = n.videoRenderer;
+    if (v && v.videoId) {
+      out.push({
+        id: String(v.videoId),
+        title: ((v.title && v.title.runs) || []).map(r => r.text).join(''),
+        ch: (v.ownerText && v.ownerText.runs && v.ownerText.runs[0] && v.ownerText.runs[0].text) || '',
+        dur: String((v.lengthText && v.lengthText.simpleText) || '').split(':').reduce((a, b) => a * 60 + (+b || 0), 0),
+        ver: JSON.stringify(v.ownerBadges || '').includes('VERIFIED_ARTIST'),
+      });
+      continue;
+    }
+    const kids = Object.values(n);
+    for (let i = kids.length - 1; i >= 0; i--) todo.push(kids[i]);
+  }
+  return { list: out, corr };
+}
+
 /* ---------- Extraction propre des paroles Genius (HTML pur sans DOMParser) ---------- */
 const HTML_ENT = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
@@ -1008,7 +1039,7 @@ function savePipState() {
 }
 function isInjectableUrl(url) {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return false;
-  if (/^https?:\/\/(?:chrome\.google\.com\/webstore|chromewebstore\.google\.com|microsoftedge\.microsoft\.com\/addons)/i.test(url)) return false;
+  if (/^https?:\/\/(?:chrome\.google\.com\/webstore|chromewebstore\.google\.com|microsoftedge\.microsoft\.com\/addons|addons\.mozilla\.org|accounts\.firefox\.com|accounts-static\.cdn\.mozilla\.net|addons\.cdn\.mozilla\.net|discovery\.addons\.mozilla\.org|install\.mozilla\.org|oauth\.accounts\.firefox\.com|profile\.accounts\.firefox\.com|support\.mozilla\.org|sync\.services\.mozilla\.com)/i.test(url)) return false;
   return true;
 }
 async function unmountPipTab(tabId) {
@@ -1020,8 +1051,9 @@ async function mountPipTab(tabId, url) {
   if (pipTabId != null && pipTabId !== tabId) await unmountPipTab(pipTabId);
   pipTabId = tabId;
   try {
-    await chrome.tabs.sendMessage(tabId, { __cf: 'pipMount', rect: pipState.rect });
-    return true;
+    // sur SoundCloud, bridge.js reçoit aussi ce message sans y répondre : seule la réponse de pip.js compte
+    const r = await chrome.tabs.sendMessage(tabId, { __cf: 'pipMount', rect: pipState.rect });
+    if (r && r.ok) return true;
   } catch (e) {}
   try {
     await chrome.scripting.executeScript({ target: { tabId }, files: ['pip.js'] });
@@ -1041,7 +1073,7 @@ if (chrome.runtime && chrome.runtime.onInstalled) {
   chrome.runtime.onInstalled.addListener(details => {
     if (details && details.reason === 'install') {
       try {
-        if (chrome.storage && chrome.storage.local) chrome.storage.local.set({ cf_onboard: true });
+        if (chrome.storage && chrome.storage.local) chrome.storage.local.set({ cf_onboard: true, cf_fresh: true });
       } catch (e) {}
     }
   });
@@ -1079,8 +1111,531 @@ if (chrome.windows && chrome.windows.onFocusChanged) {
   });
 }
 
+/* @@ACC_MGR_START@@ */
+/* ---------- SoundCloud Account Manager (local-only, full multi-cookie + storage swap) ---------- */
+const ACC_KEY = 'cf_accounts_v1';
+const ACC_PEND_KEY = 'cf_acc_pending_add';
+const ACC_INVIS_RE = /^[\s\u200B-\u200F\u202A-\u202E\u2060-\u206F\u2800\u3164\uFEFF]*$/;
+const ACC_IS_FIREFOX = (typeof browser !== 'undefined' && browser && browser.runtime && typeof browser.runtime.getBrowserInfo === 'function')
+  || (typeof chrome !== 'undefined' && chrome && chrome.runtime && typeof chrome.runtime.getBrowserInfo === 'function');
+
+// Cookies belonging to the browser/device (not a SoundCloud account):
+// never read, cleared, or restored when logging out or switching accounts.
+const ACC_DEVICE_COOKIES = new Set([
+  'datadome',
+  'OptanonConsent',
+  'OptanonAlertBoxClosed',
+  'eupubconsent-v2', // choix fait dans la bannière de cookies : sans lui, elle revient et couvre la page de connexion
+  'OTAdditionalConsentString',
+  'cookie_consent',
+  'sc_theme',
+]);
+function isDeviceCookie(c) { return !c || ACC_DEVICE_COOKIES.has(c.name); }
+function isHostOnlyCookie(c) {
+  if (!c) return true;
+  if (typeof c.name === 'string' && c.name.startsWith('__Host-')) return true;
+  if (typeof c.hostOnly === 'boolean') return c.hostOnly;
+  return !String(c.domain || '').startsWith('.');
+}
+function normalizeSameSite(ss) {
+  const s = String(ss || '').toLowerCase();
+  // Check no_restriction before strict ("no_restriction" contains "strict")
+  if (s === 'no_restriction' || s === 'none') return 'no_restriction';
+  if (s === 'strict') return 'strict';
+  if (s === 'lax') return 'lax';
+  return 'unspecified';
+}
+function cookieUrl(c) {
+  const host = String((c && c.domain) || 'soundcloud.com').replace(/^\./, '') || 'soundcloud.com';
+  const proto = c && c.secure ? 'https://' : 'http://';
+  const p = (c && c.path && String(c.path).startsWith('/')) ? c.path : '/';
+  return `${proto}${host}${p}`;
+}
+function cookieDedupKey(c) {
+  const pk = c && c.partitionKey && c.partitionKey.topLevelSite ? c.partitionKey.topLevelSite : '';
+  const fpd = (c && typeof c.firstPartyDomain === 'string') ? c.firstPartyDomain : '';
+  return `${c.name}|${c.domain}|${c.path || '/'}|${fpd}|${pk}`;
+}
+function cleanAccUsername(name, permalink, id) {
+  const s = String(name || '').trim();
+  if (s && !ACC_INVIS_RE.test(s)) return s.slice(0, 80);
+  return String(permalink || id || '').slice(0, 80);
+}
+function stGet(key) {
+  return new Promise(ok => {
+    if (!chrome.storage || !chrome.storage.local) { ok(undefined); return; }
+    chrome.storage.local.get(key, res => ok(res ? res[key] : undefined));
+  });
+}
+function stSet(obj) {
+  return new Promise(ok => {
+    if (!chrome.storage || !chrome.storage.local) { ok(); return; }
+    chrome.storage.local.set(obj, () => ok());
+  });
+}
+function stRemove(key) {
+  return new Promise(ok => {
+    if (!chrome.storage || !chrome.storage.local) { ok(); return; }
+    chrome.storage.local.remove(key, () => ok());
+  });
+}
+async function getAccPending() {
+  const v = await stGet(ACC_PEND_KEY);
+  if (!v) return null;
+  if (typeof v === 'number') {
+    return Date.now() - v < 20 * 60 * 1000 ? { tabId: null, ts: v } : null;
+  }
+  if (typeof v === 'object' && v.ts && Date.now() - Number(v.ts) < 20 * 60 * 1000) return v;
+  return null;
+}
+async function setAccPending(val) {
+  if (val) await stSet({ [ACC_PEND_KEY]: typeof val === 'number' ? { tabId: null, ts: val } : val });
+  else await stRemove(ACC_PEND_KEY);
+}
+async function loadSavedAccounts() {
+  const list = await stGet(ACC_KEY);
+  return Array.isArray(list) ? list : [];
+}
+async function storeSavedAccounts(list) {
+  await stSet({ [ACC_KEY]: list });
+}
+function pubAccounts(list) {
+  return list.map(a => ({
+    id: String(a.id),
+    username: a.username || '',
+    permalink: a.permalink || '',
+    avatar: a.avatar || '',
+    savedAt: a.savedAt || 0,
+    legacy: !(Array.isArray(a.cookies) && a.cookies.length > 0),
+  }));
+}
+function cookiesGetAllOnce(q) {
+  return new Promise(ok => {
+    if (!chrome.cookies || !chrome.cookies.getAll) { ok(null); return; }
+    try {
+      chrome.cookies.getAll(q, list => {
+        if (chrome.runtime && chrome.runtime.lastError) { ok(null); return; }
+        ok(Array.isArray(list) ? list : []);
+      });
+    } catch (e) {
+      ok(null);
+    }
+  });
+}
+async function getAllSoundCloudCookies(storeId) {
+  const base = { domain: 'soundcloud.com' };
+  if (storeId) base.storeId = storeId;
+  let primary = await cookiesGetAllOnce(base);
+  if (primary === null) {
+    // Firefox with First-Party Isolation requires firstPartyDomain: null
+    primary = (await cookiesGetAllOnce(Object.assign({}, base, { firstPartyDomain: null }))) || [];
+  }
+  // Chrome 119+ / Firefox CHIPS: also fetch partitioned cookies (ignored safely if unsupported)
+  const part = await cookiesGetAllOnce(Object.assign({}, base, { partitionKey: {} }));
+  const merged = [];
+  const seen = new Set();
+  for (const arr of [primary, part || []]) {
+    for (const c of arr) {
+      if (!c || !c.name) continue;
+      const k = cookieDedupKey(c) + '|' + (c.storeId || '');
+      if (seen.has(k)) continue;
+      seen.add(k);
+      merged.push(c);
+    }
+  }
+  return merged;
+}
+async function readSoundCloudCookies(storeId) {
+  const all = await getAllSoundCloudCookies(storeId);
+  return all.filter(c => !isDeviceCookie(c)).map(c => {
+    const saved = {
+      name: c.name,
+      value: c.value,
+      domain: c.domain,
+      hostOnly: !!c.hostOnly,
+      path: c.path || '/',
+      secure: !!c.secure,
+      httpOnly: !!c.httpOnly,
+      sameSite: c.sameSite || 'unspecified',
+    };
+    if (typeof c.expirationDate === 'number') saved.expirationDate = c.expirationDate;
+    if (typeof c.firstPartyDomain === 'string') saved.firstPartyDomain = c.firstPartyDomain;
+    if (c.partitionKey && typeof c.partitionKey === 'object' && c.partitionKey.topLevelSite) {
+      saved.partitionKey = c.partitionKey;
+    }
+    return saved;
+  });
+}
+function removeOneCookie(c, storeId) {
+  return new Promise(ok => {
+    if (!chrome.cookies || !chrome.cookies.remove) { ok(false); return; }
+    const det = { url: cookieUrl(c), name: c.name };
+    const sid = c.storeId || storeId;
+    if (sid) det.storeId = sid;
+    if (typeof c.firstPartyDomain === 'string' && ACC_IS_FIREFOX) det.firstPartyDomain = c.firstPartyDomain;
+    if (c.partitionKey && typeof c.partitionKey === 'object' && c.partitionKey.topLevelSite) {
+      det.partitionKey = c.partitionKey;
+    }
+    try {
+      chrome.cookies.remove(det, () => ok(!(chrome.runtime && chrome.runtime.lastError)));
+    } catch (e) {
+      ok(false);
+    }
+  });
+}
+async function clearSoundCloudCookies(storeId) {
+  if (!chrome.cookies || !chrome.cookies.remove) return 0;
+  let removed = 0;
+  for (let pass = 0; pass < 2; pass++) {
+    const cookies = (await getAllSoundCloudCookies(storeId)).filter(c => !isDeviceCookie(c));
+    if (!cookies.length) break;
+    await Promise.all(cookies.map(c => removeOneCookie(c, storeId).then(r => { if (r) removed++; })));
+  }
+  return removed;
+}
+function setOneCookie(c, storeId) {
+  return new Promise(ok => {
+    if (!chrome.cookies || !chrome.cookies.set) { ok(false); return; }
+    const det = {
+      url: cookieUrl(c),
+      name: String(c.name),
+      value: String(c.value != null ? c.value : ''),
+      path: (c.path && String(c.path).startsWith('/')) ? c.path : '/',
+      secure: !!c.secure,
+      httpOnly: !!c.httpOnly,
+    };
+    // CRITICAL: never set `domain` on host-only or __Host- cookies, otherwise
+    // Chrome converts them into domain cookies (.soundcloud.com) which SoundCloud
+    // cannot overwrite or delete, causing login/logout loops.
+    if (!isHostOnlyCookie(c) && c.domain) det.domain = c.domain;
+    if (typeof c.expirationDate === 'number') det.expirationDate = c.expirationDate;
+    if (storeId) det.storeId = storeId;
+    if (typeof c.firstPartyDomain === 'string' && ACC_IS_FIREFOX) det.firstPartyDomain = c.firstPartyDomain;
+    if (c.partitionKey && typeof c.partitionKey === 'object' && c.partitionKey.topLevelSite) {
+      det.partitionKey = c.partitionKey;
+    }
+    const ss = normalizeSameSite(c.sameSite);
+    if (ss !== 'unspecified' && !(ss === 'no_restriction' && !det.secure)) {
+      det.sameSite = ss;
+    }
+    try {
+      chrome.cookies.set(det, res => ok(!(chrome.runtime && chrome.runtime.lastError) && !!res));
+    } catch (e) {
+      ok(false);
+    }
+  });
+}
+async function applySoundCloudCookies(cookies, storeId) {
+  const nowSec = Date.now() / 1000;
+  const seen = new Set();
+  const toApply = (Array.isArray(cookies) ? cookies : []).filter(c => {
+    if (!c || !c.name || isDeviceCookie(c)) return false;
+    if (typeof c.expirationDate === 'number' && c.expirationDate <= nowSec) return false;
+    const k = cookieDedupKey(c);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  let okCount = 0;
+  await Promise.all(toApply.map(c => setOneCookie(c, storeId).then(r => { if (r) okCount++; })));
+  return { total: toApply.length, okCount, failedCount: toApply.length - okCount };
+}
+function extractTargetCookies(acc) {
+  if (!acc) return [];
+  if (Array.isArray(acc.cookies) && acc.cookies.length) return acc.cookies;
+  if (acc.token) {
+    const c = {
+      name: 'oauth_token',
+      value: String(acc.token),
+      domain: acc.domain || '.soundcloud.com',
+      hostOnly: !!acc.hostOnly,
+      path: acc.path || '/',
+      secure: acc.secure !== false,
+      httpOnly: !!acc.httpOnly,
+      sameSite: acc.sameSite || 'unspecified',
+    };
+    if (typeof acc.expirationDate === 'number' && acc.expirationDate > Date.now() / 1000) {
+      c.expirationDate = acc.expirationDate;
+    }
+    return [c];
+  }
+  return [];
+}
+async function sendAccTabMsg(tabId, msg) {
+  if (tabId == null) return null;
+  try {
+    return await chrome.tabs.sendMessage(tabId, msg);
+  } catch (e) {
+    return null;
+  }
+}
+async function applyTabStorage(tabId, snapshot, clearSession) {
+  if (tabId == null) return false;
+  const r = await sendAccTabMsg(tabId, {
+    __cf: 'accApplyStorage',
+    snapshot: (snapshot && typeof snapshot === 'object') ? snapshot : {},
+    clearSession: !!clearSession,
+  });
+  return !!(r && r.ok);
+}
+async function resolveAccTab(sender) {
+  if (sender && sender.tab && sender.tab.id != null) return sender.tab;
+  return await findSoundCloudTab();
+}
+/* À qui appartient ce jeton ? 200 = valide, 401 = expiré, 0 = impossible à savoir (réseau, filtre) */
+const accWho = new Map();
+async function accWhoAmI(token, fresh) {
+  if (!token) return { status: 401 };
+  const hit = accWho.get(token);
+  if (hit && !fresh && Date.now() - hit.ts < 10 * 60 * 1000) return hit;
+  const s = makeSignal(null, 7000);
+  try {
+    const res = await fetch('https://api-v2.soundcloud.com/me', { headers: { Authorization: 'OAuth ' + token }, credentials: 'omit', cache: 'no-store', signal: s.signal });
+    if (res.status === 401) { accWho.delete(token); return { status: 401 }; }
+    const u = res.ok ? await res.json() : null;
+    if (!u || !u.id) return { status: 0 };
+    const v = { status: 200, ts: Date.now(), user: { id: u.id, username: u.username || '', permalink: u.permalink || '', avatar: String(u.avatar_url || '').replace(/-large(\.\w+)/, '-t120x120$1') } };
+    if (accWho.size > 20) accWho.clear();
+    accWho.set(token, v);
+    return v;
+  } catch (e) {
+    return { status: 0 };
+  } finally {
+    s.done();
+  }
+}
+const accTokenOf = cookies => { const c = (cookies || []).find(x => x && x.name === 'oauth_token' && x.value); return c ? c.value : ''; };
+async function saveCurrentAccount(user, storeId, localStorageSnapshot) {
+  const cookies = await readSoundCloudCookies(storeId);
+  const token = accTokenOf(cookies);
+  if (!token) return { ok: false, error: 'no_cookie' };
+  // Les cookies font foi, pas la page : un onglet resté sur l'ancien compte ne doit pas mélanger deux sessions
+  const who = await accWhoAmI(token);
+  if (who.status === 401) return { ok: false, error: 'stale' };
+  if (who.status === 200) user = who.user;
+  if (!user || (user.id == null && !user.permalink)) return { ok: false, error: 'no_user' };
+  const list = await loadSavedAccounts();
+  const rawId = user.id != null ? String(user.id).trim() : '';
+  const perm = String(user.permalink || '').trim().slice(0, 80);
+  const permLo = perm.toLowerCase();
+  const existing = list.find(a =>
+    (rawId && !rawId.startsWith('sc:') && String(a.id) === rawId)
+    || (permLo && String(a.permalink || '').toLowerCase() === permLo)
+    || (rawId && String(a.id) === rawId)
+  );
+  // Keep numeric SoundCloud ID whenever either existing or incoming has one
+  const id = (rawId && !rawId.startsWith('sc:'))
+    ? rawId
+    : (existing && existing.id ? String(existing.id) : (rawId || (permLo ? 'sc:' + permLo : 'acc-' + Date.now())));
+  const avatar = String(user.avatar || (existing && existing.avatar) || '').slice(0, 300);
+  const hasSnap = localStorageSnapshot && typeof localStorageSnapshot === 'object';
+  const rec = {
+    id,
+    username: cleanAccUsername(user.username || (existing && existing.username), perm || (existing && existing.permalink), id),
+    permalink: perm || String((existing && existing.permalink) || '').slice(0, 80),
+    avatar,
+    cookies,
+    localStorageSnapshot: hasSnap ? localStorageSnapshot : ((existing && existing.localStorageSnapshot) || {}),
+    savedAt: Date.now(),
+  };
+  const next = list.filter(a => {
+    if (String(a.id) === id) return false;
+    if (rawId && String(a.id) === rawId) return false;
+    if (permLo && String(a.permalink || '').toLowerCase() === permLo) return false;
+    return true;
+  });
+  next.unshift(rec);
+  const trimmed = next.slice(0, 20);
+  await storeSavedAccounts(trimmed);
+  return { ok: true, id, accounts: pubAccounts(trimmed) };
+}
+/* Prépare la session du compte choisi : 2 = valide, 1 = invérifiable (on tente), 0 = il faut se reconnecter.
+   Un jeton mort est retiré avant de charger la page : avec lui, SoundCloud fermerait lui-même toute la session. */
+async function reviveSession(tabId, storeId, target) {
+  const read = async () => accTokenOf(await readSoundCloudCookies(storeId));
+  const token = await read();
+  const isTarget = w => /^sc:|^acc-/.test(String(target.id)) || String(w.user.id) === String(target.id);
+  let who = await accWhoAmI(token, true);
+  if (who.status === 0) return 1;
+  if (who.status === 401) {
+    // SoundCloud n'accepte le renouvellement que depuis sa propre page
+    const rf = await sendAccTabMsg(tabId, { __cf: 'accRefresh' });
+    if (rf && rf.ok) {
+      // l'ancien jeton peut rester à côté du nouveau : on ne garde que le nouveau
+      const all = (await getAllSoundCloudCookies(storeId)).filter(c => c.name === 'oauth_token' && c.value), nw = all.find(c => c.value !== token);
+      if (nw) {
+        const old = all.filter(c => c.value === token);
+        // supprimer l'ancien par son nom emporte aussi le nouveau : on repose celui-ci
+        if (old.length) { await Promise.all(old.map(c => removeOneCookie(c, storeId))); await setOneCookie(nw, storeId); }
+        who = await accWhoAmI(nw.value, true);
+      }
+    }
+    if (who.status === 0) return 1;
+  }
+  if (who.status === 200) {
+    if (isTarget(who)) return 2;
+    await clearSoundCloudCookies(storeId); // cookies d'un autre compte : on repart propre
+    return 0;
+  }
+  // Jeton mort, mais la session SoundCloud peut encore reconnecter toute seule
+  const dead = (await getAllSoundCloudCookies(storeId)).filter(c => c.name === 'oauth_token');
+  await Promise.all(dead.map(c => removeOneCookie(c, storeId)));
+  return 0;
+}
+async function reloadOtherScTabs(exceptId, storeId) {
+  let tabs = [];
+  try { tabs = await chrome.tabs.query({ url: 'https://soundcloud.com/*' }); } catch (e) {}
+  for (const t of tabs) {
+    if (t.id === exceptId || (storeId && t.cookieStoreId && t.cookieStoreId !== storeId)) continue;
+    try { await chrome.tabs.reload(t.id); } catch (e) {}
+  }
+}
+
+// Background post-login capture fallback (mirrors tabs.onUpdated so even if api('me')
+// is slow/blocked right after sign-in, the new account's full cookies are still captured)
+if (chrome.tabs && chrome.tabs.onUpdated) {
+  chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    if (changeInfo.status !== 'complete' || !tab || typeof tab.url !== 'string') return;
+    if (!tab.url.startsWith('https://soundcloud.com/')) return;
+    if (/soundcloud\.com\/(?:signin|login|logout|signup|forgot|password)(?:[/?#]|$)/i.test(tab.url)) return;
+    (async () => {
+      const pend = await getAccPending();
+      if (!pend) return;
+      if (pend.tabId != null && pend.tabId !== tabId) return;
+      for (const delay of [1600, 2600, 4200]) {
+        await new Promise(r => setTimeout(r, delay));
+        const still = await getAccPending();
+        if (!still) return; // Already captured by core.js accSync
+        const dom = await sendAccTabMsg(tabId, { __cf: 'accExtractDom' });
+        const r = await saveCurrentAccount(dom && dom.ok ? dom.user : null, tab.cookieStoreId || undefined, (dom && dom.localStorageSnapshot) || {});
+        if (r && r.ok) { await setAccPending(null); return; }
+      }
+    })().catch(() => {});
+  });
+}
+/* @@ACC_MGR_END@@ */
+
+/* @@GO_START@@ */
+/* ---------- Go- : régies publicitaires refusées, uniquement pour les requêtes parties d'une page de SoundCloud ----------
+   La règle est gardée par le navigateur : elle vaut dès l'ouverture de la page, sans rien réveiller. */
+const AD_RULE = 7001, AD_HOSTS = ['doubleclick.net', 'googlesyndication.com', 'googleadservices.com', 'adservice.google.com', '2mdn.net', 'promoted.soundcloud.com', 'adswizz.com', 'exelator.com', 'adsafeprotected.com', 'moatads.com',
+  'amazon-adsystem.com', 'rubiconproject.com', 'adnxs.com', 'criteo.com', 'criteo.net', 'pubmatic.com', 'openx.net', 'casalemedia.com', 'smartadserver.com', 'adsrvr.org', 'teads.tv', 'taboola.com', 'outbrain.com'];
+async function setAdBlock(on) {
+  const dnr = chrome.declarativeNetRequest; if (!dnr) return { ok: false };
+  const cur = (await dnr.getDynamicRules()).find(r => r.id === AD_RULE), same = !!cur && AD_HOSTS.every(x => (cur.condition.requestDomains || []).includes(x));
+  if (on ? same : !cur) return { ok: true, on };
+  await dnr.updateDynamicRules({ removeRuleIds: [AD_RULE], addRules: on ? [{ id: AD_RULE, priority: 1, action: { type: 'block' }, condition: { requestDomains: AD_HOSTS, initiatorDomains: ['soundcloud.com'], resourceTypes: ['script', 'xmlhttprequest', 'image', 'media', 'sub_frame', 'stylesheet', 'font', 'ping', 'websocket', 'other'] } }] : [] });
+  return { ok: true, on };
+}
+/* @@GO_END@@ */
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || !msg.__cf) return;
+  /* @@GO_START@@ */
+  if (msg.__cf === 'adBlock') {
+    setAdBlock(!!msg.on).then(sendResponse).catch(e => sendResponse({ ok: false, error: String(e && e.message || e) }));
+    return true;
+  }
+  /* @@GO_END@@ */
+  /* @@ACC_MGR_START@@ */
+  if (msg.__cf === 'accList') {
+    loadSavedAccounts().then(list => sendResponse({ ok: true, accounts: pubAccounts(list) })).catch(() => sendResponse({ ok: false, accounts: [] }));
+    return true;
+  }
+  if (msg.__cf === 'accSave') {
+    (async () => {
+      const tab = await resolveAccTab(sender);
+      const storeId = tab && tab.cookieStoreId ? tab.cookieStoreId : undefined;
+      const r = await saveCurrentAccount(msg.user, storeId, msg.localStorageSnapshot);
+      sendResponse(r);
+    })().catch(e => sendResponse({ ok: false, error: String(e && e.message || e) }));
+    return true;
+  }
+  if (msg.__cf === 'accRemove') {
+    loadSavedAccounts().then(async list => {
+      const next = list.filter(a => String(a.id) !== String(msg.id));
+      await storeSavedAccounts(next);
+      sendResponse({ ok: true, accounts: pubAccounts(next) });
+    }).catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg.__cf === 'accSwitch') {
+    (async () => {
+      const tab = await resolveAccTab(sender);
+      const storeId = tab && tab.cookieStoreId ? tab.cookieStoreId : undefined;
+      await setAccPending(null);
+      const list = await loadSavedAccounts();
+      const target = list.find(a => String(a.id) === String(msg.id));
+      if (!target) { sendResponse({ ok: false, error: 'not_found' }); return; }
+
+      // Le compte qu'on quitte est enregistré avec ses cookies du moment (SoundCloud les renouvelle souvent)
+      try { await saveCurrentAccount(msg.currentUser || null, storeId, msg.localStorageSnapshot || {}); } catch (e) {}
+      await clearSoundCloudCookies(storeId);
+      await applySoundCloudCookies(extractTargetCookies(target), storeId);
+      const ready = await reviveSession(tab && tab.id, storeId, target);
+      // Session trop vieille : la page de connexion de SoundCloud prend le relais (mot de passe, code 2FA), sans limite de temps ni rechargement
+      if (ready < 2) await setAccPending({ tabId: tab && tab.id != null ? tab.id : null, ts: Date.now(), name: target.permalink ? '@' + target.permalink : target.username || '' });
+      sendResponse({ ok: true });
+      if (tab && tab.id != null) {
+        await applyTabStorage(tab.id, target.localStorageSnapshot || {}, true);
+        const auth = /^https:\/\/secure\.soundcloud\.com|soundcloud\.com\/(?:logout|signin|signup|login|forgot|password)(?:[/?#]|$)/i.test(String(tab.url || ''));
+        try {
+          if (!ready) await chrome.tabs.update(tab.id, { url: 'https://soundcloud.com/signin' });
+          else if (auth) await chrome.tabs.update(tab.id, { url: 'https://soundcloud.com/discover' });
+          else await chrome.tabs.reload(tab.id);
+        } catch (e) {}
+      }
+      await reloadOtherScTabs(tab && tab.id, storeId);
+    })().catch(e => sendResponse({ ok: false, error: String(e && e.message || e) }));
+    return true;
+  }
+  if (msg.__cf === 'accAddNew') {
+    (async () => {
+      const tab = await resolveAccTab(sender);
+      const storeId = tab && tab.cookieStoreId ? tab.cookieStoreId : undefined;
+      try { await saveCurrentAccount(msg.currentUser || null, storeId, msg.localStorageSnapshot || {}); } catch (e) {}
+      await setAccPending({ tabId: tab && tab.id != null ? tab.id : null, ts: Date.now() });
+      await clearSoundCloudCookies(storeId);
+      if (tab && tab.id != null) {
+        await applyTabStorage(tab.id, {}, true);
+        try { await chrome.tabs.update(tab.id, { url: 'https://soundcloud.com/signin' }); } catch (e) {}
+      }
+      sendResponse({ ok: true });
+    })().catch(e => sendResponse({ ok: false, error: String(e && e.message || e) }));
+    return true;
+  }
+  if (msg.__cf === 'accSync') {
+    (async () => {
+      const tab = await resolveAccTab(sender);
+      const storeId = tab && tab.cookieStoreId ? tab.cookieStoreId : undefined;
+      const pend = await getAccPending();
+      const list = await loadSavedAccounts();
+      if (msg.user && (msg.user.id != null || msg.user.permalink)) {
+        const uid = msg.user.id != null ? String(msg.user.id) : '';
+        const permLo = String(msg.user.permalink || '').toLowerCase();
+        const exists = list.some(a =>
+          (uid && String(a.id) === uid)
+          || (permLo && String(a.permalink || '').toLowerCase() === permLo)
+        );
+        if (pend) {
+          const r = await saveCurrentAccount(msg.user, storeId, msg.localStorageSnapshot);
+          if (r && r.ok) await setAccPending(null);
+          sendResponse({ ok: !!(r && r.ok), added: !!(r && r.ok), accounts: (r && r.accounts) || pubAccounts(list) });
+          return;
+        }
+        if (exists) {
+          const r = await saveCurrentAccount(msg.user, storeId, msg.localStorageSnapshot);
+          sendResponse({ ok: !!(r && r.ok), added: false, accounts: (r && r.accounts) || pubAccounts(list) });
+          return;
+        }
+        sendResponse({ ok: true, added: false, accounts: pubAccounts(list) });
+        return;
+      }
+      sendResponse({ ok: true, pendingAdd: !!pend, name: (pend && pend.name) || '', accounts: pubAccounts(list) });
+    })().catch(e => sendResponse({ ok: false, error: String(e && e.message || e) }));
+    return true;
+  }
+  /* @@ACC_MGR_END@@ */
   if (msg.__cf === 'pipGet') {
     ensurePipLoaded().then(st => sendResponse({ on: st.on, rect: st.rect }));
     return true;
@@ -1150,6 +1705,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     romanizeLines(msg.req || {})
       .then(r => sendResponse(Object.assign({ ok: true }, r)))
       .catch(e => sendResponse({ ok: false, lines: [], error: String(e && e.message || e) }));
+    return true;
+  }
+  if (msg.__cf === 'ytFind') {
+    ytFind(msg.req || {})
+      .then(r => sendResponse({ ok: r.list.length > 0, list: r.list, corr: r.corr }))
+      .catch(e => sendResponse({ ok: false, list: [], error: String(e && e.message || e) }));
     return true;
   }
   if (msg.__cf === 'popupCmd') {

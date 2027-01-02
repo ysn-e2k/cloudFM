@@ -20,7 +20,6 @@ Real-time Radio FM DSP, 20-band EQ, Apple Music–style fullscreen synced lyrics
 </div>
 
 ---
-
 # [Download cloudFM](https://github.com/ysn-e2k/cloudFM/releases)
 
 ## What's New in v1.2.0

@@ -23,8 +23,6 @@ Real-time Radio FM DSP, 20-band EQ, Apple Music–style fullscreen synced lyrics
 
 # [Download cloudFM](https://github.com/ysn-e2k/cloudFM/releases)
 
----
-
 ## What's New in v1.2.0
 
 - **Two new themes** — **Persona 5** and **Sweet Lace**, for 9 in total.
